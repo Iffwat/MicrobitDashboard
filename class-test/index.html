@@ -196,7 +196,7 @@ let badLines = 0;
 let test = newTest();
 
 function newTest() {
-  return { startedAt: null, lastAt: null, received: 0, lost: 0, drops: 0, longestGap: 0,
+  return { startedAt: null, lastAt: null, received: 0, lost: 0, drops: 0, longestGap: 0, events: [],
            perCell: new Array(TEST_MS / CELL_MS).fill(0) };
 }
 
@@ -267,7 +267,10 @@ async function openLink() {
 
 async function onDrop() {
   if (state !== 'connected') return;
-  if (test.startedAt !== null) test.drops += 1;
+  if (test.startedAt !== null) {
+    test.drops += 1;
+    test.events.push({ at: test.lastAt - test.startedAt, lastAt: test.lastAt, countBefore: test.lastCount, text: 'did not come back' });
+  }
   setState('lost', 'Disconnected. Trying to reconnect');
   while (state === 'lost') {
     try { await openLink(); } catch (error) { await wait(RETRY_MS); }
@@ -299,11 +302,23 @@ function addReading(count, data) {
   if (test.lastAt !== null) test.longestGap = Math.max(test.longestGap, now - test.lastAt);
   if (lastCount !== null && count > lastCount + 1) test.lost += count - lastCount - 1;
   lastCount = count;
+  noteReturn(count, now);
+  test.lastCount = count;
   test.lastAt = now;
   test.received += 1;
   test.perCell[Math.floor(elapsed / CELL_MS)] += 1;
   $('temp').textContent = data.T ?? '--';
   $('others').textContent = `Light ${data.L}, sound ${data.S}, tilt ${data.P}° and ${data.R}°, buttons ${['none', 'A', 'B', 'A and B'][data.B]}`;
+}
+
+// The board keeps counting while it is on, so a smaller count means it restarted.
+function noteReturn(count, now) {
+  for (const event of test.events) {
+    if (event.done) continue;
+    event.done = true;
+    const cause = count <= event.countBefore ? 'the board RESTARTED' : 'link lost, the board kept running';
+    event.text = `back after ${((now - event.lastAt) / 1000).toFixed(1)} s, ${cause} (count ${event.countBefore} to ${count})`;
+  }
 }
 
 function finish(stoppedEarly) {
@@ -329,6 +344,7 @@ function finish(stoppedEarly) {
     `Lost readings: ${test.lost}`,
     `Disconnections: ${test.drops}`,
     `Longest gap: ${(test.longestGap / 1000).toFixed(1)} s`,
+    ...test.events.map((event, i) => `Disconnection ${i + 1}: at ${clock(event.at)}, ${event.text}`),
     `Browser: ${navigator.userAgent}`
   ].join('\n');
   $('resultPanel').hidden = false;
