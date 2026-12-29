@@ -102,13 +102,13 @@
     <p id="others" class="quiet" style="margin:12px 0 0">Light, sound, tilt and buttons appear here.</p>
     <p class="message" id="message" role="alert" hidden></p>
     <div class="cells" id="cells" aria-hidden="true"></div>
-    <p class="quiet">Each square is 10 seconds. Green: readings arrived. Yellow: some are missing. Red: none arrived.</p>
+    <p class="quiet">Each square is 10 seconds. Green: readings arrived. Yellow: some are missing. Red: none arrived. Squares can turn green later, when the board catches up.</p>
     <dl>
       <div><dt>Time</dt><dd id="time">0:00 / 10:00</dd></div>
       <div><dt>Readings</dt><dd id="received">0</dd></div>
       <div><dt>Lost readings</dt><dd id="lost">0</dd></div>
       <div><dt>Disconnections</dt><dd id="drops">0</dd></div>
-      <div><dt>Longest gap</dt><dd id="gap">0.0 s</dd></div>
+      <div><dt>Longest silence</dt><dd id="gap">0.0 s</dd></div>
     </dl>
   </section>
 
@@ -121,23 +121,43 @@
 </main>
 
 <script>
-const PROGRAM = `// micro:bit IoT Dashboard: starter program (micro:bit V2)
+const PROGRAM = `// micro:bit IoT Dashboard: starter program, version 2 (micro:bit V2)
 // Needs the "bluetooth" extension, and Project Settings > No Pairing Required.
-// Sends one line twice a second while connected, for example:
+// Reads the sensors twice a second and makes one line, for example:
 // 123,T28,L120,S45,P-12,R5,B1
+// Lines wait in a list until the computer has them, so a short stall loses nothing.
+
+const STEP = 500          // milliseconds between readings
+const KEEP = 120          // lines to keep while waiting: 120 x 0.5 s = 60 seconds
 
 let connected = false
+let ready = false         // true once the page has said it is listening
+let session = 0
 let count = 0
-let pressed = 0   // buttons pressed since the last message: 1 = A, 2 = B, 3 = both
+let lastReading = control.millis()
+let pressed = 0           // buttons pressed since the last reading: 1 = A, 2 = B, 3 = both
+let waiting: string[] = []
 
 bluetooth.onBluetoothConnected(function () {
     connected = true
+    ready = false
+    session += 1
     basic.showIcon(IconNames.Yes)
 })
 
 bluetooth.onBluetoothDisconnected(function () {
     connected = false
+    ready = false
     basic.showIcon(IconNames.No)
+})
+
+// The page says "new" to start fresh, or "go" to continue after a lost connection
+bluetooth.onUartDataReceived(serial.delimiters(Delimiters.NewLine), function () {
+    const word = bluetooth.uartReadUntil(serial.delimiters(Delimiters.NewLine))
+    if (word == "new") {
+        waiting = ["v2"]      // first tell the page which program this is
+    }
+    ready = true
 })
 
 input.onButtonPressed(Button.A, function () {
@@ -159,19 +179,38 @@ input.onLogoEvent(TouchButtonEvent.Pressed, function () {
 
 bluetooth.startUartService()
 basic.showString(control.deviceName())
+lastReading = control.millis()
 
-loops.everyInterval(500, function () {
-    if (connected) {
-        count += 1
-        const buttons = pressed
-        pressed = 0
-        bluetooth.uartWriteLine("" + count
-            + ",T" + input.temperature()
-            + ",L" + input.lightLevel()
-            + ",S" + input.soundLevel()
-            + ",P" + input.rotation(Rotation.Pitch)
-            + ",R" + input.rotation(Rotation.Roll)
-            + ",B" + buttons)
+// Read the sensors. The count follows the clock, so a missing number means the board itself stopped.
+loops.everyInterval(STEP, function () {
+    const now = control.millis()
+    count += Math.max(1, Math.round((now - lastReading) / STEP))
+    lastReading = now
+    const buttons = pressed
+    pressed = 0
+    waiting.push("" + count
+        + ",T" + input.temperature()
+        + ",L" + input.lightLevel()
+        + ",S" + input.soundLevel()
+        + ",P" + input.rotation(Rotation.Pitch)
+        + ",R" + input.rotation(Rotation.Roll)
+        + ",B" + buttons)
+    if (waiting.length > KEEP) {
+        waiting.shift()
+    }
+})
+
+// Send the oldest line. Remove it only if the connection lasted until it was sent.
+basic.forever(function () {
+    if (connected && ready && waiting.length > 0) {
+        const current = session
+        const line = waiting[0]
+        bluetooth.uartWriteLine(line)
+        if (connected && session == current && waiting[0] == line) {
+            waiting.shift()
+        }
+    } else {
+        basic.pause(20)
     }
 })
 `;
@@ -179,7 +218,9 @@ loops.everyInterval(500, function () {
 const UART_SERVICE = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
 const TEST_MS = 10 * 60 * 1000;
 const EXPECTED = TEST_MS / 500;    // the board sends two messages a second
-const MIN_SHARE = 0.95;            // pass needs at least 95% of them
+const STEP_MS = 500;
+const LATE_MS = 3000;              // a line this old on arrival waited on the board
+const MIN_SHARE = 0.98;            // pass needs at least 98% of them, late ones included
 const RETRY_MS = 3000;
 const CELL_MS = 10 * 1000;
 
@@ -193,10 +234,12 @@ let state = 'idle';      // idle, connecting, connected, lost, done
 let buffer = '';
 let lastCount = null;
 let badLines = 0;
+let boardStart = 0;
+let version = null;      // the board says this first, so an older program is noticed
 let test = newTest();
 
 function newTest() {
-  return { startedAt: null, lastAt: null, received: 0, lost: 0, drops: 0, longestGap: 0, events: [],
+  return { startedAt: null, lastAt: null, received: 0, lost: 0, drops: 0, longestGap: 0, late: 0, restarts: 0, stops: [], events: [],
            perCell: new Array(TEST_MS / CELL_MS).fill(0) };
 }
 
@@ -233,12 +276,14 @@ async function start() {
   device = picked;
   device.addEventListener('gattserverdisconnected', onDrop);
   test = newTest();
+  lastCount = null;
+  version = null;
   $('resultPanel').hidden = true;
   $('temp').textContent = '--';
   $('setup').open = false;
   setState('connecting', `Connecting to ${device.name}`);
   try {
-    await openLink();
+    await openLink('new');
   } catch (error) {
     if (state !== 'connecting') return;
     setState('idle', 'Not connected');
@@ -249,18 +294,20 @@ async function start() {
   }
 }
 
-async function openLink() {
+async function openLink(word) {
   const server = await device.gatt.connect();
   const service = await server.getPrimaryService(UART_SERVICE);
-  const found = (await service.getCharacteristics()).find(c => c.properties.notify || c.properties.indicate);
+  const channels = await service.getCharacteristics();
+  const found = channels.find(c => c.properties.notify || c.properties.indicate);
+  const input = channels.find(c => c.properties.write);
   if (!found) throw new DOMException('No readings channel.', 'NotFoundError');
   if (output) output.removeEventListener('characteristicvaluechanged', onData);
   output = found;
   buffer = '';
-  lastCount = null;
   badLines = 0;
   output.addEventListener('characteristicvaluechanged', onData);
   await output.startNotifications();
+  await input.writeValueWithResponse(new TextEncoder().encode(word + '\n'));   // now the board may send
   if (state === 'connecting' || state === 'lost') setState('connected', `Connected to ${device.name}`);
   else device.gatt.disconnect();   // stopped while connecting
 }
@@ -273,7 +320,7 @@ async function onDrop() {
   }
   setState('lost', 'Disconnected. Trying to reconnect');
   while (state === 'lost') {
-    try { await openLink(); } catch (error) { await wait(RETRY_MS); }
+    try { await openLink(test.startedAt === null ? 'new' : 'go'); } catch (error) { await wait(RETRY_MS); }
   }
 }
 
@@ -283,9 +330,10 @@ function onData(event) {
   buffer = lines.pop();            // keep an unfinished line for the next packet
   for (const line of lines) {
     const text = line.trim();
-    if (!/^\d+(,[A-Z]-?\d+)+$/.test(text)) {   // ignore lines that do not fit the format
+    if (/^v\d+$/.test(text)) { version = text; continue; }
+    if (version === null || !/^\d+(,[A-Z]-?\d+)+$/.test(text)) {   // ignore lines that do not fit the format
       badLines += 1;
-      if (badLines === 3 && test.startedAt === null) say('This micro:bit has a different program. Stop the test, put the program from this page on it, then connect again.');
+      if (badLines === 3 && test.startedAt === null) say('This micro:bit has an older or different program. Stop the test, put the program from this page on it, then connect again.');
       continue;
     }
     const [count, ...parts] = text.split(',');
@@ -295,18 +343,31 @@ function onData(event) {
 
 function addReading(count, data) {
   if (state === 'done' || state === 'idle') return;
+  if (count === lastCount) return;                       // sent twice around a lost connection
   const now = Date.now();
-  if (test.startedAt === null) test.startedAt = now;
-  const elapsed = now - test.startedAt;
-  if (elapsed >= TEST_MS) { finish(); return; }
+  if (test.startedAt !== null && now - test.startedAt >= TEST_MS) { finish(); return; }
+  const restarted = lastCount !== null && count < lastCount;
+  const prompt = now - count * STEP_MS;                  // when count 0 was, if this line came at once
+  if (lastCount === null || restarted) boardStart = prompt;
+  boardStart = Math.min(boardStart, prompt);
+  const taken = boardStart + count * STEP_MS;            // when the board read its sensors
+  if (test.startedAt === null) test.startedAt = taken;
   if (test.lastAt !== null) test.longestGap = Math.max(test.longestGap, now - test.lastAt);
-  if (lastCount !== null && count > lastCount + 1) test.lost += count - lastCount - 1;
-  lastCount = count;
+  if (restarted) test.restarts += 1;
+  if (lastCount !== null && count > lastCount + 1) {
+    const missing = count - lastCount - 1;
+    test.lost += missing;
+    const offline = test.events.some(event => !event.done);
+    if (missing > 1) test.stops.push(`${offline ? 'Offline too long, oldest readings dropped' : 'Board stopped reading'}: at ${clock(test.lastAt - test.startedAt)}, for ${(missing * STEP_MS / 1000).toFixed(1)} s`);
+  }
+  if (now - taken > LATE_MS) test.late += 1;
   noteReturn(count, now);
+  lastCount = count;
   test.lastCount = count;
   test.lastAt = now;
   test.received += 1;
-  test.perCell[Math.floor(elapsed / CELL_MS)] += 1;
+  const cell = Math.floor((taken - test.startedAt) / CELL_MS);
+  if (cell >= 0 && cell < test.perCell.length) test.perCell[cell] += 1;
   $('temp').textContent = data.T ?? '--';
   $('others').textContent = `Light ${data.L}, sound ${data.S}, tilt ${data.P}° and ${data.R}°, buttons ${['none', 'A', 'B', 'A and B'][data.B]}`;
 }
@@ -316,7 +377,7 @@ function noteReturn(count, now) {
   for (const event of test.events) {
     if (event.done) continue;
     event.done = true;
-    const cause = count <= event.countBefore ? 'the board RESTARTED' : 'link lost, the board kept running';
+    const cause = count < event.countBefore ? 'the board RESTARTED' : 'link lost, the board kept running';
     event.text = `back after ${((now - event.lastAt) / 1000).toFixed(1)} s, ${cause} (count ${event.countBefore} to ${count})`;
   }
 }
@@ -331,19 +392,21 @@ function finish(stoppedEarly) {
   device.gatt.disconnect();
   render(elapsed);
 
-  const passed = !stoppedEarly && test.drops === 0 && test.received >= EXPECTED * MIN_SHARE;
+  const passed = !stoppedEarly && test.restarts === 0 && test.received >= EXPECTED * MIN_SHARE;
   const title = stoppedEarly ? 'Stopped early, so there is no result' : passed ? 'Passed' : 'Did not pass';
   document.title = `${title}: ${device.name}`;
   $('verdict').textContent = title;
   $('verdict').className = 'verdict' + (stoppedEarly ? '' : passed ? ' pass' : ' fail');
   $('result').textContent = [
-    `Class test: ${title}`,
+    `Class test 2: ${title}`,
     `micro:bit: ${device.name}`,
     `Time: ${clock(elapsed)} of ${clock(TEST_MS)}`,
     `Readings: ${test.received} (a full test has about ${EXPECTED})`,
     `Lost readings: ${test.lost}`,
+    `Late readings: ${test.late}`,
     `Disconnections: ${test.drops}`,
-    `Longest gap: ${(test.longestGap / 1000).toFixed(1)} s`,
+    `Longest silence: ${(test.longestGap / 1000).toFixed(1)} s`,
+    ...test.stops,
     ...test.events.map((event, i) => `Disconnection ${i + 1}: at ${clock(event.at)}, ${event.text}`),
     `Browser: ${navigator.userAgent}`
   ].join('\n');

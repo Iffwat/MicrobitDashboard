@@ -23,7 +23,9 @@ You need micro:bit V2 boards, and Chrome or Edge on a Windows or Mac computer wi
 4. Click **Connect micro:bit** in each window and choose a different board. The name scrolls across the board's LEDs. Touch the gold logo to see it again.
 5. Wait 10 minutes, then click **Copy result** in each window.
 
-A board passes with no disconnections and at least 95% of its messages received.
+A board passes when at least 98% of its readings arrive and it never restarts. Short breaks are allowed, because the board keeps up to 60 seconds of readings and sends them late.
+
+The page and the program belong together. If the page says a board has an older program, download the program again from the page.
 
 ## Message format
 
