@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>micro:bit connection test</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#f5f7f6, #131817);
+    --panel: light-dark(#ffffff, #1c2321);
+    --ink: light-dark(#17211e, #e8eeec);
+    --quiet: light-dark(#566660, #9fb0aa);
+    --line: light-dark(#d5dedb, #33403c);
+    --accent: light-dark(#00695c, #5cc9b7);
+    --on-accent: light-dark(#ffffff, #0d1513);
+    --good: light-dark(#1d7a3c, #6fcf8b);
+    --part: light-dark(#c98a00, #e5b440);
+    --bad: light-dark(#b3261e, #ff8a80);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.5 system-ui, "Segoe UI", sans-serif;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; text-wrap: balance; }
+  h2 { font-size: 18px; margin: 0 0 12px; }
+  p { margin: 0 0 12px; }
+  .quiet { color: var(--quiet); }
+  .panel {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 10px; padding: 20px; margin-top: 20px;
+  }
+  .top { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center; }
+  .temp { font-size: 56px; line-height: 1; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .status { font-weight: 600; }
+  .status[data-state="connected"] { color: var(--good); }
+  .status[data-state="lost"] { color: var(--bad); }
+  button {
+    font: inherit; font-weight: 600; padding: 10px 18px; border-radius: 8px;
+    border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); cursor: pointer;
+  }
+  button.plain { background: transparent; color: var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .cells { display: grid; grid-template-columns: repeat(30, 1fr); gap: 4px; margin: 16px 0 8px; }
+  .cells i { height: 18px; border-radius: 3px; background: var(--line); }
+  .cells i.good { background: var(--good); }
+  .cells i.part { background: var(--part); }
+  .cells i.none { background: var(--bad); }
+  dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 16px; margin: 20px 0 0; }
+  dt { color: var(--quiet); font-size: 14px; }
+  dd { margin: 0; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .message { margin: 16px 0 0; color: var(--bad); }
+  .verdict { font-size: 22px; font-weight: 650; }
+  .verdict.pass { color: var(--good); }
+  .verdict.fail { color: var(--bad); }
+  pre {
+    margin: 12px 0; padding: 14px; overflow-x: auto; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--bg);
+    font: 13px/1.5 ui-monospace, Consolas, monospace;
+  }
+  #result { white-space: pre-wrap; }
+  ol { margin: 0; padding-left: 22px; }
+  li { margin-bottom: 8px; }
+  summary { cursor: pointer; font-weight: 600; }
+  details[open] summary { margin-bottom: 14px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>micro:bit connection test</h1>
+  <p class="quiet">Checks that one micro:bit stays connected to this page for 10 minutes. Nothing is sent to the internet.</p>
+
+  <details class="panel" id="setup" open>
+    <summary>Prepare the micro:bit (first time only)</summary>
+    <ol>
+      <li>Open <a href="https://makecode.microbit.org" target="_blank" rel="noopener">makecode.microbit.org</a> and create a new project.</li>
+      <li>Open <b>Extensions</b>, choose <b>bluetooth</b>, and accept that the radio blocks are removed.</li>
+      <li>Click the gear icon, then <b>Project Settings</b>, and turn on <b>No Pairing Required</b>.</li>
+      <li>Switch to <b>JavaScript</b>, delete what is there, and paste this program:
+        <pre id="program"></pre>
+        <button class="plain" id="copyProgram" type="button">Copy program</button>
+      </li>
+      <li>Click <b>Download</b> and put the program on the micro:bit. Its five-letter name scrolls across the LEDs. Press button <b>A</b> to see the name again.</li>
+    </ol>
+  </details>
+
+  <section class="panel" aria-label="Live test">
+    <div class="top">
+      <div>
+        <div class="temp"><span id="temp">--</span> °C</div>
+        <div class="status" id="status" data-state="idle" role="status">Not connected</div>
+      </div>
+      <div>
+        <button id="connect" type="button">Connect micro:bit</button>
+        <button id="stop" class="plain" type="button" hidden>Stop test</button>
+      </div>
+    </div>
+    <p class="message" id="message" role="alert" hidden></p>
+    <div class="cells" id="cells" aria-hidden="true"></div>
+    <p class="quiet">Each square is 10 seconds. Green: readings arrived. Yellow: some are missing. Red: none arrived.</p>
+    <dl>
+      <div><dt>Time</dt><dd id="time">0:00 / 10:00</dd></div>
+      <div><dt>Readings</dt><dd id="received">0</dd></div>
+      <div><dt>Lost readings</dt><dd id="lost">0</dd></div>
+      <div><dt>Disconnections</dt><dd id="drops">0</dd></div>
+      <div><dt>Longest gap</dt><dd id="gap">0.0 s</dd></div>
+    </dl>
+  </section>
+
+  <section class="panel" id="resultPanel" hidden>
+    <h2>Result</h2>
+    <p class="verdict" id="verdict"></p>
+    <pre id="result"></pre>
+    <button class="plain" id="copyResult" type="button">Copy result</button>
+  </section>
+</main>
+
+<script>
+const PROGRAM = `// micro:bit connection test
+// Needs the "bluetooth" extension, and Project Settings > No Pairing Required.
+// Sends one line every second while connected: count,temperature
+
+let connected = false
+let count = 0
+
+bluetooth.onBluetoothConnected(function () {
+    connected = true
+    basic.showIcon(IconNames.Yes)
+})
+
+bluetooth.onBluetoothDisconnected(function () {
+    connected = false
+    basic.showIcon(IconNames.No)
+})
+
+// Press A to see this board's name again
+input.onButtonPressed(Button.A, function () {
+    basic.showString(control.deviceName())
+})
+
+bluetooth.startUartService()
+basic.showString(control.deviceName())
+
+loops.everyInterval(1000, function () {
+    if (connected) {
+        count += 1
+        bluetooth.uartWriteLine("" + count + "," + input.temperature())
+    }
+})
+`;
+
+const UART_SERVICE = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const TEST_MS = 10 * 60 * 1000;
+const EXPECTED = TEST_MS / 1000;   // the board sends one reading a second
+const MIN_SHARE = 0.95;            // pass needs at least 95% of them
+const RETRY_MS = 3000;
+const CELL_MS = 10 * 1000;
+
+const $ = id => document.getElementById(id);
+const wait = ms => new Promise(done => setTimeout(done, ms));
+const clock = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+
+let device = null;
+let output = null;       // the characteristic that carries readings
+let state = 'idle';      // idle, connecting, connected, lost, done
+let buffer = '';
+let lastCount = null;
+let test = newTest();
+
+function newTest() {
+  return { startedAt: null, lastAt: null, received: 0, lost: 0, drops: 0, longestGap: 0,
+           perCell: new Array(TEST_MS / CELL_MS).fill(0) };
+}
+
+function setState(next, text) {
+  state = next;
+  $('status').dataset.state = next;
+  $('status').textContent = text;
+  const running = next === 'connecting' || next === 'connected' || next === 'lost';
+  $('connect').hidden = running;
+  $('stop').hidden = !running;
+}
+
+function say(text) {
+  $('message').textContent = text || '';
+  $('message').hidden = !text;
+}
+
+async function start() {
+  say('');
+  let picked;
+  try {
+    picked = await navigator.bluetooth.requestDevice({
+      filters: [{ namePrefix: 'BBC micro:bit' }],
+      optionalServices: [UART_SERVICE]
+    });
+  } catch (error) {
+    say(error.name === 'NotFoundError'
+      ? 'No micro:bit was chosen. If the list was empty, check that Bluetooth is on and the micro:bit is powered.'
+      : `The browser could not search for a micro:bit: ${error.message}`);
+    return;
+  }
+  if (device) device.removeEventListener('gattserverdisconnected', onDrop);
+  device = picked;
+  device.addEventListener('gattserverdisconnected', onDrop);
+  test = newTest();
+  $('resultPanel').hidden = true;
+  $('temp').textContent = '--';
+  $('setup').open = false;
+  setState('connecting', `Connecting to ${device.name}`);
+  try {
+    await openLink();
+  } catch (error) {
+    if (state !== 'connecting') return;
+    setState('idle', 'Not connected');
+    device.gatt.disconnect();
+    say(error.name === 'NotFoundError'
+      ? 'Connected, but this micro:bit is not running the test program. Follow the preparation steps, then try again.'
+      : `Could not connect: ${error.message} Check that No Pairing Required is on, press the reset button on the micro:bit, and try again.`);
+  }
+}
+
+async function openLink() {
+  const server = await device.gatt.connect();
+  const service = await server.getPrimaryService(UART_SERVICE);
+  const found = (await service.getCharacteristics()).find(c => c.properties.notify || c.properties.indicate);
+  if (!found) throw new DOMException('No readings channel.', 'NotFoundError');
+  if (output) output.removeEventListener('characteristicvaluechanged', onData);
+  output = found;
+  buffer = '';
+  lastCount = null;
+  output.addEventListener('characteristicvaluechanged', onData);
+  await output.startNotifications();
+  if (state === 'connecting' || state === 'lost') setState('connected', `Connected to ${device.name}`);
+  else device.gatt.disconnect();   // stopped while connecting
+}
+
+async function onDrop() {
+  if (state !== 'connected') return;
+  if (test.startedAt !== null) test.drops += 1;
+  setState('lost', 'Disconnected. Trying to reconnect');
+  while (state === 'lost') {
+    try { await openLink(); } catch (error) { await wait(RETRY_MS); }
+  }
+}
+
+function onData(event) {
+  buffer += new TextDecoder().decode(event.target.value);
+  const lines = buffer.split('\n');
+  buffer = lines.pop();            // keep an unfinished line for the next packet
+  for (const line of lines) {
+    const match = /^(\d+),(-?\d+)$/.exec(line.trim());
+    if (match) addReading(Number(match[1]), Number(match[2]));
+  }
+}
+
+function addReading(count, temperature) {
+  if (state === 'done' || state === 'idle') return;
+  const now = Date.now();
+  if (test.startedAt === null) test.startedAt = now;
+  const elapsed = now - test.startedAt;
+  if (elapsed >= TEST_MS) { finish(); return; }
+  if (test.lastAt !== null) test.longestGap = Math.max(test.longestGap, now - test.lastAt);
+  if (lastCount !== null && count > lastCount + 1) test.lost += count - lastCount - 1;
+  lastCount = count;
+  test.lastAt = now;
+  test.received += 1;
+  test.perCell[Math.floor(elapsed / CELL_MS)] += 1;
+  $('temp').textContent = temperature;
+}
+
+function finish(stoppedEarly) {
+  if (state === 'done' || state === 'idle') return;
+  const elapsed = test.startedAt === null ? 0 : Math.min(Date.now() - test.startedAt, TEST_MS);
+  if (test.lastAt !== null) {
+    test.longestGap = Math.max(test.longestGap, test.startedAt + elapsed - test.lastAt);
+  }
+  setState('done', stoppedEarly ? 'Test stopped' : 'Test finished');
+  device.gatt.disconnect();
+  render(elapsed);
+
+  const passed = !stoppedEarly && test.drops === 0 && test.received >= EXPECTED * MIN_SHARE;
+  const title = stoppedEarly ? 'Stopped early, so there is no result' : passed ? 'Passed' : 'Did not pass';
+  $('verdict').textContent = title;
+  $('verdict').className = 'verdict' + (stoppedEarly ? '' : passed ? ' pass' : ' fail');
+  $('result').textContent = [
+    `Connection test: ${title}`,
+    `micro:bit: ${device.name}`,
+    `Time: ${clock(elapsed)} of ${clock(TEST_MS)}`,
+    `Readings: ${test.received} (a full test has about ${EXPECTED})`,
+    `Lost readings: ${test.lost}`,
+    `Disconnections: ${test.drops}`,
+    `Longest gap: ${(test.longestGap / 1000).toFixed(1)} s`,
+    `Browser: ${navigator.userAgent}`
+  ].join('\n');
+  $('resultPanel').hidden = false;
+}
+
+function render(elapsed) {
+  $('time').textContent = `${clock(elapsed)} / ${clock(TEST_MS)}`;
+  $('received').textContent = test.received;
+  $('lost').textContent = test.lost;
+  $('drops').textContent = test.drops;
+  $('gap').textContent = `${(test.longestGap / 1000).toFixed(1)} s`;
+  const complete = Math.floor(elapsed / CELL_MS);
+  [...$('cells').children].forEach((cell, i) => {
+    const got = test.perCell[i];
+    cell.className = i < complete ? (got >= 8 ? 'good' : got > 0 ? 'part' : 'none') : '';
+  });
+}
+
+function tick() {
+  if (test.startedAt === null) { if (state !== 'done') render(0); return; }
+  if (state === 'done' || state === 'idle') return;
+  const elapsed = Date.now() - test.startedAt;
+  if (elapsed >= TEST_MS) finish();
+  else render(elapsed);
+}
+
+async function copy(sourceId, button) {
+  const label = button.textContent;
+  try {
+    await navigator.clipboard.writeText($(sourceId).textContent);
+    button.textContent = 'Copied';
+  } catch (error) {
+    getSelection().selectAllChildren($(sourceId));
+    button.textContent = 'Selected. Press Ctrl+C';
+  }
+  setTimeout(() => { button.textContent = label; }, 2500);
+}
+
+$('program').textContent = PROGRAM;
+$('cells').append(...test.perCell.map(() => document.createElement('i')));
+$('connect').addEventListener('click', start);
+$('stop').addEventListener('click', () => finish(true));
+$('copyProgram').addEventListener('click', event => copy('program', event.currentTarget));
+$('copyResult').addEventListener('click', event => copy('result', event.currentTarget));
+if (!navigator.bluetooth) {
+  $('connect').disabled = true;
+  say('This browser cannot use Bluetooth from a web page. Open this page in Chrome or Edge on Windows or Mac.');
+}
+setInterval(tick, 250);
+</script>
+</body>
+</html>
