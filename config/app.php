@@ -67,6 +67,9 @@ return [
 
     'timezone' => 'UTC',
 
+    // Times are stored in UTC. Workshop dates and everything on screen use this zone.
+    'local_timezone' => env('APP_LOCAL_TIMEZONE', 'Asia/Kuala_Lumpur'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

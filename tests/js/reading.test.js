@@ -1,4 +1,4 @@
-// Run with: node --test tests/js/
+// Run with: node --test --test-force-exit tests/js/reading.test.js tests/js/recorder.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LineJoiner, ReadingClock, parseLine } from '../../public/js/reading.js';

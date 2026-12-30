@@ -10,11 +10,18 @@
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
     <script type="module" src="{{ asset('js/student.js') }}"></script>
 </head>
-<body>
+<body data-student="{{ $student->id }}" data-server-now="{{ $serverNow }}" data-saved="{{ $savedCount }}"
+      data-open="{{ $workshop->isOpen() ? 'yes' : 'no' }}" data-csrf="{{ csrf_token() }}">
     <header class="site-header">
-        <div class="wrap">
-            <h1>{{ config('app.name') }}</h1>
-            <p>See what your micro:bit senses, live.</p>
+        <div class="wrap header-row">
+            <div>
+                <h1>Hi, {{ $student->nickname }}</h1>
+                <p>{{ $workshop->name }}, class code {{ $workshop->class_code }}</p>
+            </div>
+            <div class="return-code">
+                <strong>{{ $student->return_code }}</strong>
+                <span>Your return code. Write it down to open this page again until {{ $lastDay->format('j F') }}.</span>
+            </div>
         </div>
     </header>
 
@@ -42,6 +49,7 @@
             </div>
             <p class="problem" id="problem" role="alert" hidden></p>
             <noscript><p class="problem">This page needs JavaScript. Turn it on in your browser, then reload.</p></noscript>
+            <p class="saving" id="saving" role="status"></p>
             <p>First time with this micro:bit? <a href="#starter"><b>Get the starter program</b></a></p>
         </section>
 

@@ -1,8 +1,13 @@
 <?php
 
+use App\Http\Controllers\JoinController;
+use App\Http\Controllers\ReadingController;
 use App\Http\Controllers\StudentPageController;
 use Illuminate\Support\Facades\Route;
 
-// The join page takes over "/" when workshops are built (Development step 4).
-Route::redirect('/', '/student');
+Route::get('/', [JoinController::class, 'show'])->name('join');
+Route::post('/join', [JoinController::class, 'join'])->name('join.store');
+Route::post('/return', [JoinController::class, 'return'])->name('return.store');
+
 Route::get('/student', StudentPageController::class)->name('student');
+Route::post('/readings', [ReadingController::class, 'store'])->name('readings.store');

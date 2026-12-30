@@ -2,30 +2,34 @@
 
 A web dashboard for workshops. Students connect a micro:bit V2 to a web page over Bluetooth, watch its sensors live, and open their saved readings later as charts. Teachers see the whole class on one screen.
 
-**Status:** Development, step 1 of 4.
+**Status:** Development, step 2 of 4.
 
 | Step | What | State |
 | --- | --- | --- |
-| 1 | Student page: Bluetooth connection and live readings | Built, needs a check with a real micro:bit |
-| 2 | Save readings to the server | Next |
-| 3 | History charts and CSV | |
-| 4 | Workshops, join page and teacher class screen | |
+| 1 | Student page: Bluetooth connection and live readings | Built |
+| 2 | Join page, and saving readings to the server | Built, needs a check with a real micro:bit |
+| 3 | History charts and CSV | Next |
+| 4 | Teacher login, workshops, class screen and automatic deletion | |
 
 ## Run it on Windows
 
-You need PHP 8.3 or newer and Composer. Laragon 8 has both. In the Laragon terminal:
+You need PHP 8.3 or newer, Composer and MySQL. Laragon 8 has all three. Click **Start All** in Laragon, then in its terminal:
 
 ```
 cd C:\Users\USER\microbitDashboard
 composer install
 copy .env.example .env
 php artisan key:generate
+php artisan migrate
+php artisan workshop:demo
 php artisan serve
 ```
 
-Open **http://localhost:8000** in Chrome or Edge.
+If `migrate` asks to create the `microbit_dashboard` database, answer yes. `workshop:demo` prints a class code. Open **http://localhost:8000** in Chrome or Edge and join with it.
 
-Use that address, not a Laragon `.test` address. Browsers allow Bluetooth only on `https` or `localhost`. Step 1 does not use the database.
+Use that address, not a Laragon `.test` address. Browsers allow Bluetooth only on `https` or `localhost`. Each student needs their own browser or browser profile, because the browser remembers who joined.
+
+After a `git pull`, run `php artisan migrate` again. It only adds what is new.
 
 ## Starter program
 
@@ -37,8 +41,10 @@ Use that address, not a Laragon `.test` address. Browsers allow Bluetooth only o
 | --- | --- |
 | `public/js/reading.js` | Message format, and when each reading was taken |
 | `public/js/microbit-link.js` | Bluetooth connection, reconnecting, waiting readings |
+| `public/js/recorder.js` | One reading for every 5 seconds, the waiting list, and sending it |
 | `public/js/student.js` | The student page's cards and messages |
-| `resources/views/student.blade.php` | The student page |
+| `resources/views` | The join page and the student page |
+| `app/Http/Controllers` | Joining, the student page, and saving readings |
 | `class-test` | Many boards in one room for 10 minutes. Open `index.html` in Chrome or Edge. |
 | `connection-test` | The first, lighter Bluetooth test |
 
@@ -46,7 +52,7 @@ Use that address, not a Laragon `.test` address. Browsers allow Bluetooth only o
 
 ```
 php artisan test
-node --test tests/js/reading.test.js
+node --test --test-force-exit tests/js/reading.test.js tests/js/recorder.test.js
 ```
 
 ## Message format

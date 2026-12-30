@@ -1,6 +1,7 @@
 // The student page: connects the buttons and cards to the micro:bit.
 
 import { MicrobitLink } from './microbit-link.js';
+import { Outbox, Sender, SlotMaker } from './recorder.js';
 
 const LATE_MS = 3000;           // an older reading goes to the history, not to the live cards
 const QUIET_MS = 5000;          // after this long without a reading, say so
@@ -15,6 +16,12 @@ const PROBLEMS = {
 
 const $ = (id) => document.getElementById(id);
 const link = new MicrobitLink();
+
+// The server's clock, so a wrong clock on this computer cannot move readings on the chart.
+const page = document.body.dataset;
+const clockOffset = Number(page.serverNow) - Date.now();
+const slots = new SlotMaker();
+const outbox = new Outbox(`readings:${page.student}`);
 const pressedUntil = { A: 0, B: 0 };
 let lastReadingAt = null;
 
@@ -27,7 +34,7 @@ function showState({ state, name }) {
     const words = {
         idle: ['Not connected', 'Switch on your micro:bit, then connect.'],
         connecting: [`Connecting to ${name}`, 'This takes a few seconds.'],
-        connected: [`Connected to ${name}`, 'Keep this page open. Closing it stops the readings.'],
+        connected: [`Connected to ${name}`, 'Keep this page open. Closing it stops the recording.'],
         lost: [`Lost ${name}`, 'Trying to reconnect. Check that the micro:bit is switched on and close to this computer.'],
     }[state];
 
@@ -47,6 +54,7 @@ function showBar(id, value, min, max) {
 
 function showReading({ data, takenAt }) {
     lastReadingAt = Date.now();
+    keep(slots.add(takenAt + clockOffset, data));
     if (lastReadingAt - takenAt > LATE_MS) return;
 
     if ('T' in data) {
@@ -92,6 +100,37 @@ function showFreshness() {
     $('freshness').hidden = !text;
 }
 
+function keep(reading) {
+    if (reading && !sender.stopped) outbox.add(reading);
+}
+
+function showSaving({ state, saved, waiting }) {
+    const count = `${saved} ${saved === 1 ? 'reading' : 'readings'} saved`;
+    $('saving').dataset.state = state;
+    $('saving').textContent = {
+        saving: waiting > 1 ? `${count}, ${waiting} waiting.` : `${count}.`,
+        offline: `Cannot reach the server. ${waiting} ${waiting === 1 ? 'reading is' : 'readings are'} waiting on this computer and will be sent when it is back.`,
+        ended: `This workshop has ended, so new readings are not saved. ${count}.`,
+        left: 'Readings are no longer saved here, because someone else joined in this browser. Open the join page and use your return code.',
+    }[state];
+}
+
+const sender = new Sender({
+    outbox,
+    saved: Number(page.saved),
+    onChange: showSaving,
+    post: async (readings) => {
+        const response = await fetch('/readings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': page.csrf },
+            body: JSON.stringify({ student: Number(page.student), microbit: link.name.slice(0, 20) || null, readings }),
+            signal: AbortSignal.timeout(15000),
+        });
+        const body = response.ok ? await response.json() : {};
+        return { status: response.status, saved: body.saved };
+    },
+});
+
 link.addEventListener('state', (event) => showState(event.detail));
 link.addEventListener('reading', (event) => showReading(event.detail));
 link.addEventListener('problem', (event) => showProblem(PROBLEMS[event.detail.code]));
@@ -106,7 +145,12 @@ window.addEventListener('beforeunload', (event) => {
     if (link.state !== 'idle') event.preventDefault();      // the browser asks before closing
 });
 
+window.addEventListener('online', () => sender.now());
+window.addEventListener('pagehide', () => keep(slots.finish()));
+
 setInterval(() => {
+    // A slot normally ends when the next reading arrives. This closes the last one after a stop.
+    if (slots.endsAt !== null && Date.now() + clockOffset > slots.endsAt + LATE_MS) keep(slots.finish());
     showButtons();
     showFreshness();
 }, 500);
@@ -117,3 +161,6 @@ if (!MicrobitLink.supported) {
         ? 'This browser cannot connect to a micro:bit. Open this page in Chrome or Edge on a Windows or Mac computer.'
         : 'Bluetooth only works on a secure address. Open this page with https, or use http://localhost:8000 on your own computer.');
 }
+
+if (page.open === 'yes') sender.start();
+else showSaving({ state: 'ended', saved: Number(page.saved), waiting: 0 });
