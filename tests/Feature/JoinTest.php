@@ -85,10 +85,4 @@ class JoinTest extends TestCase
         }
         $this->assertSame(40, Student::count());
     }
-
-    public function test_the_demo_command_makes_a_workshop_students_can_join(): void
-    {
-        $this->artisan('workshop:demo')->assertSuccessful();
-        $this->post('/join', ['class_code' => Workshop::sole()->class_code, 'nickname' => 'Aina'])->assertRedirect('/student');
-    }
 }

@@ -1,4 +1,4 @@
-// The history section of the student page. Chart.js draws; history.js decides what to draw.
+// The history section, on the student page and on the teacher's page for one student. Chart.js draws; history.js decides what to draw.
 
 import { SENSORS, breaks, linePoints, pressPoints, summary, timeTicks } from './history.js';
 
@@ -13,6 +13,7 @@ const $ = (id) => document.getElementById(id);
 
 export class HistoryChart {
     #zone;
+    #url;
     #sensor = 'temperature';
     #range = 'hour';
     #readings = [];
@@ -23,8 +24,9 @@ export class HistoryChart {
     #newsAt = 0;
     #newsTimer = null;
 
-    constructor(zone) {
+    constructor(zone, url) {
         this.#zone = zone;
+        this.#url = url;
         for (const button of document.querySelectorAll('[data-sensor]')) {
             button.addEventListener('click', () => {
                 this.#sensor = button.dataset.sensor;
@@ -69,7 +71,7 @@ export class HistoryChart {
     async #load(range) {
         const minutes = MINUTES[range];
         try {
-            const response = await fetch(`/readings${minutes ? `?minutes=${minutes}` : ''}`, {
+            const response = await fetch(`${this.#url}${minutes ? `?minutes=${minutes}` : ''}`, {
                 headers: { Accept: 'application/json' },
                 signal: AbortSignal.timeout(15000),
             });

@@ -28,7 +28,7 @@ class JoinController extends Controller
         $request->merge(['nickname' => Str::squish((string) $request->input('nickname'))]);
         $request->validateWithBag('join', [
             'class_code' => ['required', 'string'],
-            'nickname' => ['required', 'string', 'max:20', 'regex:/^[\pL\pN][\pL\pM\pN \'._-]*$/u'],
+            'nickname' => Student::NICKNAME_RULES,
         ], [
             'class_code.required' => 'Enter the class code your teacher shows.',
             'nickname.required' => 'Enter a nickname.',

@@ -1,13 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Join a workshop | {{ config('app.name') }}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&display=swap">
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    @include('partials.head', ['title' => 'Join a workshop'])
 </head>
 <body>
     <div class="join">
@@ -73,6 +67,7 @@
                     <button class="button plain" type="submit">Open my page</button>
                 </form>
             </details>
+            <p class="hint-link">Are you a teacher? <a href="{{ route('login') }}">Log in</a></p>
         </main>
     </div>
 </body>

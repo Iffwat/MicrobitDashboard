@@ -8,6 +8,6 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // Nothing yet. Use "php artisan workshop:demo" for a workshop to try things with.
+        // Nothing to seed. "php artisan admin:add" makes the first account.
     }
 }

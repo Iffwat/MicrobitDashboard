@@ -28,6 +28,9 @@ class Student extends Model
         return $this->hasMany(Reading::class);
     }
 
+    /** Letters and numbers from any language, starting with one of them. */
+    public const NICKNAME_RULES = ['required', 'string', 'max:20', 'regex:/^[\pL\pN][\pL\pM\pN \'._-]*$/u'];
+
     public static function newReturnCode(Workshop $workshop): string
     {
         do {

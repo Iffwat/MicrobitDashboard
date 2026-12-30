@@ -109,6 +109,11 @@ export class Sender {
         if (!this.stopped && !this.#busy) this.#plan(0);
     }
 
+    // A new reading is waiting. While the server cannot be reached, the slower retry stays in charge.
+    nudge() {
+        if (this.#state === 'saving' && !this.#busy) this.#plan(0);
+    }
+
     #plan(ms) {
         clearTimeout(this.#timer);
         this.#timer = setTimeout(() => this.#send(), ms);

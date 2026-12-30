@@ -24,7 +24,7 @@ const clockOffset = Number(page.serverNow) - Date.now();
 const slots = new SlotMaker();
 const outbox = new Outbox(`readings:${page.student}`);
 const pressedUntil = { A: 0, B: 0 };
-const chart = new HistoryChart(page.zone);
+const chart = new HistoryChart(page.zone, '/readings');
 let savedOnChart = null;
 let lastReadingAt = null;
 
@@ -104,7 +104,9 @@ function showFreshness() {
 }
 
 function keep(reading) {
-    if (reading && !sender.stopped) outbox.add(reading);
+    if (!reading || sender.stopped) return;
+    outbox.add(reading);
+    sender.nudge();     // sent at once, so the teacher's screen is at most a few seconds behind
 }
 
 function showSaving({ state, saved, waiting }) {

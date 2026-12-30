@@ -2,14 +2,14 @@
 
 A web dashboard for workshops. Students connect a micro:bit V2 to a web page over Bluetooth, watch its sensors live, and open their saved readings later as charts. Teachers see the whole class on one screen.
 
-**Status:** Development, step 3 of 4.
+**Status:** Development, step 4 of 4.
 
 | Step | What | State |
 | --- | --- | --- |
 | 1 | Student page: Bluetooth connection and live readings | Built |
 | 2 | Join page, and saving readings to the server | Built |
-| 3 | History chart and CSV | Built, needs a check with a real micro:bit |
-| 4 | Teacher login, workshops, class screen and automatic deletion | Next |
+| 3 | History chart and CSV | Built |
+| 4 | Teacher login, workshops, class screen and automatic deletion | Built, needs a check with real micro:bits |
 
 ## Run it on Windows
 
@@ -21,15 +21,28 @@ composer install
 copy .env.example .env
 php artisan key:generate
 php artisan migrate
-php artisan workshop:demo
+php artisan admin:add
 php artisan serve
 ```
 
-If `migrate` asks to create the `microbit_dashboard` database, answer yes. `workshop:demo` prints a class code. Open **http://localhost:8000** in Chrome or Edge and join with it.
+If `migrate` asks to create the `microbit_dashboard` database, answer yes. `admin:add` makes the first admin account.
+
+- Teachers and the admin: **http://localhost:8000/login**. Create a workshop to get a class code.
+- Students: **http://localhost:8000** in Chrome or Edge.
 
 Use that address, not a Laragon `.test` address. Browsers allow Bluetooth only on `https` or `localhost`. Each student needs their own browser or browser profile, because the browser remembers who joined.
 
-After a `git pull`, run `php artisan migrate` again. It only adds what is new.
+After a `git pull`, run `composer install` and `php artisan migrate` again. They only add what is new.
+
+## Automatic deletion
+
+`php artisan workshops:delete-old` deletes workshops that ended more than 7 days ago. The server runs it every hour through Laravel's scheduler, which needs one cron line:
+
+```
+* * * * * cd /path/to/project && php artisan schedule:run
+```
+
+On your own computer, `php artisan schedule:work` does the same while it is open.
 
 ## Starter program
 
@@ -45,7 +58,9 @@ After a `git pull`, run `php artisan migrate` again. It only adds what is new.
 | `public/js/history.js`, `history-chart.js` | The history chart, drawn with Chart.js from `public/vendor` |
 | `public/js/student.js` | The student page's cards and messages |
 | `resources/views` | The join page and the student page |
-| `app/Http/Controllers` | Joining, the student page, and saving readings |
+| `app/Http/Controllers` | Joining, the student page, saving readings, and login |
+| `app/Livewire` | The teacher and admin pages |
+| `app/Policies` | Who may open a workshop |
 | `class-test` | Many boards in one room for 10 minutes. Open `index.html` in Chrome or Edge. |
 | `connection-test` | The first, lighter Bluetooth test |
 
