@@ -2,14 +2,14 @@
 
 A web dashboard for workshops. Students connect a micro:bit V2 to a web page over Bluetooth, watch its sensors live, and open their saved readings later as charts. Teachers see the whole class on one screen.
 
-**Status:** Development, step 2 of 4.
+**Status:** Development, step 3 of 4.
 
 | Step | What | State |
 | --- | --- | --- |
 | 1 | Student page: Bluetooth connection and live readings | Built |
-| 2 | Join page, and saving readings to the server | Built, needs a check with a real micro:bit |
-| 3 | History charts and CSV | Next |
-| 4 | Teacher login, workshops, class screen and automatic deletion | |
+| 2 | Join page, and saving readings to the server | Built |
+| 3 | History chart and CSV | Built, needs a check with a real micro:bit |
+| 4 | Teacher login, workshops, class screen and automatic deletion | Next |
 
 ## Run it on Windows
 
@@ -42,6 +42,7 @@ After a `git pull`, run `php artisan migrate` again. It only adds what is new.
 | `public/js/reading.js` | Message format, and when each reading was taken |
 | `public/js/microbit-link.js` | Bluetooth connection, reconnecting, waiting readings |
 | `public/js/recorder.js` | One reading for every 5 seconds, the waiting list, and sending it |
+| `public/js/history.js`, `history-chart.js` | The history chart, drawn with Chart.js from `public/vendor` |
 | `public/js/student.js` | The student page's cards and messages |
 | `resources/views` | The join page and the student page |
 | `app/Http/Controllers` | Joining, the student page, and saving readings |
@@ -52,7 +53,7 @@ After a `git pull`, run `php artisan migrate` again. It only adds what is new.
 
 ```
 php artisan test
-node --test --test-force-exit tests/js/reading.test.js tests/js/recorder.test.js
+node --test --test-force-exit tests/js/reading.test.js tests/js/recorder.test.js tests/js/history.test.js
 ```
 
 ## Message format

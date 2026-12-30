@@ -110,6 +110,20 @@ main > section { display: flex; flex-direction: column; gap: 18px; scroll-margin
 }
 .pad[data-pressed="true"] { border-color: var(--blue); background: var(--blue); color: #ffffff; }
 
+.chart-controls { display: flex; flex-wrap: wrap; gap: 14px 32px; justify-content: space-between; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { min-height: 44px; padding: 0 18px; border: 2px solid var(--blue); border-radius: 22px; background: #ffffff; color: var(--blue); font: 600 15px Lexend, system-ui, "Segoe UI", sans-serif; cursor: pointer; }
+.chips button:hover { background: var(--blue-soft); }
+.chips button[aria-pressed="true"] { background: var(--blue); color: #ffffff; }
+#history-body { display: flex; flex-direction: column; gap: 12px; }
+.chart-box { position: relative; height: 320px; min-width: 0; }
+.chart-key { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 15px; }
+.chart-key:empty, .chart-breaks:empty { display: none; }
+.chart-key span { display: inline-flex; align-items: center; gap: 8px; }
+.chart-key i { width: 20px; height: 4px; border-radius: 2px; }
+.chart-breaks { display: flex; align-items: center; gap: 10px; color: #42506b; }
+.chart-breaks::before { content: ""; flex: none; width: 20px; height: 20px; border-radius: 4px; background: #ffd3c6; }
+
 .steps { margin: 0; padding-left: 22px; max-width: 70ch; }
 .steps li { margin-bottom: 8px; }
 .note { color: #42506b; max-width: 70ch; }

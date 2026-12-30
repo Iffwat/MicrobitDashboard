@@ -1,0 +1,237 @@
+// The history section of the student page. Chart.js draws; history.js decides what to draw.
+
+import { SENSORS, breaks, linePoints, pressPoints, summary, timeTicks } from './history.js';
+
+const COLOURS = ['#1c4fd8', '#d9541e'];
+const INK = '#51607d';
+const GRID = '#d5dcea';
+const FONT = { family: 'Lexend, system-ui, "Segoe UI", sans-serif', size: 13 };
+const NEWS_EVERY_MS = 15000;
+const MINUTES = { short: 10, hour: 60, all: null };
+
+const $ = (id) => document.getElementById(id);
+
+export class HistoryChart {
+    #zone;
+    #sensor = 'temperature';
+    #range = 'hour';
+    #readings = [];
+    #stepMs = 5000;
+    #chart = null;
+    #loading = null;
+    #again = false;
+    #newsAt = 0;
+    #newsTimer = null;
+
+    constructor(zone) {
+        this.#zone = zone;
+        for (const button of document.querySelectorAll('[data-sensor]')) {
+            button.addEventListener('click', () => {
+                this.#sensor = button.dataset.sensor;
+                this.#show();
+            });
+        }
+        for (const button of document.querySelectorAll('[data-range]')) {
+            button.addEventListener('click', () => {
+                this.#range = button.dataset.range;
+                this.#show();
+                this.refresh();
+            });
+        }
+    }
+
+    // New readings were saved. With 40 students, every page asking at once would be wasteful,
+    // so the chart follows at most every 15 seconds.
+    news() {
+        if (this.#newsTimer) return;
+        this.#newsTimer = setTimeout(() => {
+            this.#newsTimer = null;
+            this.#newsAt = Date.now();
+            this.refresh();
+        }, Math.max(0, this.#newsAt + NEWS_EVERY_MS - Date.now()));
+    }
+
+    // Loads the chosen range. Calls that arrive while loading are joined into one more load.
+    async refresh() {
+        if (this.#loading) {
+            this.#again = true;
+            return;
+        }
+        do {
+            this.#again = false;
+            const range = this.#range;
+            this.#loading = this.#load(range);
+            await this.#loading;
+            this.#loading = null;
+        } while (this.#again);
+    }
+
+    async #load(range) {
+        const minutes = MINUTES[range];
+        try {
+            const response = await fetch(`/readings${minutes ? `?minutes=${minutes}` : ''}`, {
+                headers: { Accept: 'application/json' },
+                signal: AbortSignal.timeout(15000),
+            });
+            if (!response.ok) throw new Error(`The server answered ${response.status}`);
+            const { step, readings } = await response.json();
+            if (range !== this.#range) return;
+            this.#stepMs = step * 1000;
+            this.#readings = readings;
+            $('history-problem').hidden = true;
+            this.#show();
+        } catch {
+            $('history-problem').hidden = false;       // the chart keeps what it already shows
+        }
+    }
+
+    #show() {
+        for (const button of document.querySelectorAll('[data-sensor]')) button.setAttribute('aria-pressed', button.dataset.sensor === this.#sensor);
+        for (const button of document.querySelectorAll('[data-range]')) button.setAttribute('aria-pressed', button.dataset.range === this.#range);
+
+        const empty = this.#readings.length === 0;
+        $('history-empty').hidden = !empty;
+        $('history-body').hidden = empty;
+        if (empty) return;
+
+        const sensor = SENSORS[this.#sensor];
+        $('history-key').replaceChildren(...(sensor.lines.length > 1 && this.#sensor !== 'buttons' ? sensor.lines.map((line, i) => this.#keyItem(line.label, i)) : []));
+        $('history-summary').textContent = this.#words(sensor);
+        $('history-breaks').textContent = this.#breakWords();
+        $('history-thinned').hidden = this.#stepMs <= 5000;
+        $('history-thinned').textContent = `To keep this chart fast, it shows one reading for every ${this.#length(this.#stepMs)}. The CSV file has them all.`;
+        $('chart').setAttribute('aria-label', `${sensor.label} from ${this.#time(this.#readings[0].t)} to ${this.#time(this.#readings.at(-1).t)}. ${this.#words(sensor)}`);
+        this.#draw(sensor);
+    }
+
+    #keyItem(label, i) {
+        const item = document.createElement('span');
+        const mark = document.createElement('i');
+        mark.style.background = COLOURS[i];
+        item.append(mark, label);
+        return item;
+    }
+
+    #words(sensor) {
+        if (this.#sensor === 'buttons') {
+            const count = (bit) => pressPoints(this.#readings, bit).length;
+            return `Each dot is a 5-second period in which the button was pressed. A: ${count(1)}, B: ${count(2)}.`;
+        }
+        return sensor.lines.map((line) => {
+            const found = summary(this.#readings, line.letter);
+            const name = sensor.lines.length > 1 ? `${line.label}: ` : '';
+            return found ? `${name}lowest ${found.lowest}${sensor.unit}, highest ${found.highest}${sensor.unit}, latest ${found.latest}${sensor.unit}.` : '';
+        }).join(' ').replace(/^l/, 'L');
+    }
+
+    #breakWords() {
+        const found = breaks(this.#readings, this.#stepMs);
+        if (found.length === 0) return '';
+        const longest = found.reduce((a, b) => (b.to - b.from > a.to - a.from ? b : a));
+        const when = `from ${this.#time(longest.from)} to ${this.#time(longest.to)}`;
+        return found.length === 1 ? `No readings ${when}.` : `${found.length} breaks without readings. The longest was ${when}.`;
+    }
+
+    #draw(sensor) {
+        const buttons = this.#sensor === 'buttons';
+        const from = this.#readings[0].t;
+        const to = Math.max(this.#readings.at(-1).t, from + 60000);
+        const temperatures = sensor.room ? summary(this.#readings, sensor.lines[0].letter) : null;
+        const zones = breaks(this.#readings, this.#stepMs);
+
+        const datasets = sensor.lines.map((line, i) => ({
+            label: line.label,
+            data: buttons ? pressPoints(this.#readings, line.bit) : linePoints(this.#readings, line.letter, this.#stepMs),
+            borderColor: COLOURS[i],
+            backgroundColor: COLOURS[i],
+            borderWidth: 2,
+            showLine: !buttons,
+            // A reading with a break on both sides has no line, so it needs a dot to be seen.
+            pointRadius: buttons ? 5 : (context) => {
+                const list = context.dataset.data;
+                const alone = (n) => !list[n] || list[n].y === null;
+                return alone(context.dataIndex - 1) && alone(context.dataIndex + 1) ? 3 : 0;
+            },
+            pointHoverRadius: buttons ? 7 : 5,
+            pointHitRadius: 12,
+        }));
+
+        const options = {
+            animation: false,
+            maintainAspectRatio: false,
+            parsing: false,
+            interaction: buttons ? { mode: 'nearest', intersect: true } : { mode: 'nearest', axis: 'x', intersect: false },
+            scales: {
+                x: {
+                    type: 'linear', min: from, max: to,
+                    afterBuildTicks: (axis) => { axis.ticks = timeTicks(from, to, axis.width < 500 ? 4 : 7).map((value) => ({ value })); },
+                    ticks: { color: INK, font: FONT, autoSkip: false, maxRotation: 0, callback: (value) => this.#time(value, to - from < 300000) },
+                    grid: { display: false }, border: { color: GRID },
+                },
+                y: {
+                    min: buttons ? -0.5 : temperatures ? temperatures.lowest - sensor.room : sensor.min,
+                    max: buttons ? 1.5 : temperatures ? temperatures.highest + sensor.room : sensor.max,
+                    afterBuildTicks: (axis) => {
+                        if (buttons) axis.ticks = [{ value: 0 }, { value: 1 }];
+                        else if (sensor.max === 255) axis.ticks = [0, 50, 100, 150, 200, 255].map((value) => ({ value }));
+                        else if (sensor.max === 180) axis.ticks = [-180, -90, 0, 90, 180].map((value) => ({ value }));
+                    },
+                    ticks: { color: INK, font: FONT, precision: 0, callback: (value) => (buttons ? ['B', 'A'][value] : `${value}${sensor.unit}`) },
+                    grid: { color: GRID }, border: { display: false },
+                },
+            },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: '#121a2e', titleFont: FONT, bodyFont: FONT, padding: 10, displayColors: sensor.lines.length > 1,
+                    callbacks: {
+                        title: (items) => (items.length ? this.#time(items[0].raw.x, true) : ''),
+                        label: (item) => (buttons ? `Button ${item.dataset.label} pressed` : `${item.dataset.label}: ${item.raw.y}${sensor.unit}`),
+                    },
+                },
+                breakZones: { zones },
+            },
+        };
+
+        if (this.#chart) {
+            this.#chart.data.datasets = datasets;
+            this.#chart.options = options;
+            this.#chart.update('none');
+        } else {
+            this.#chart = new window.Chart($('chart'), { type: 'line', data: { datasets }, options, plugins: [breakZones] });
+        }
+    }
+
+    #time(ms, seconds = false) {
+        const today = this.#day(ms) === this.#day(Date.now());
+        const manyDays = this.#readings.length > 0 && this.#day(this.#readings[0].t) !== this.#day(this.#readings.at(-1).t);
+        return new Intl.DateTimeFormat('en-GB', {
+            timeZone: this.#zone, hour: '2-digit', minute: '2-digit',
+            ...(seconds ? { second: '2-digit' } : {}),
+            ...(manyDays || !today ? { day: 'numeric', month: 'short' } : {}),
+        }).format(ms);
+    }
+
+    #day(ms) {
+        return new Intl.DateTimeFormat('en-CA', { timeZone: this.#zone }).format(ms);
+    }
+
+    #length(ms) {
+        return ms % 60000 === 0 ? `${ms / 60000} minutes`.replace(/^1 minutes$/, 'minute') : `${ms / 1000} seconds`;
+    }
+}
+
+// Shades the time without readings behind the lines.
+const breakZones = {
+    id: 'breakZones',
+    beforeDatasetsDraw(chart, args, { zones }) {
+        const { ctx, chartArea: area, scales: { x } } = chart;
+        ctx.save();
+        ctx.fillStyle = '#ffe7e0';
+        for (const zone of zones ?? []) {
+            const left = x.getPixelForValue(zone.from);
+            ctx.fillRect(left, area.top, x.getPixelForValue(zone.to) - left, area.bottom - area.top);
+        }
+        ctx.restore();
+    },
+};

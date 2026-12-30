@@ -1,5 +1,6 @@
 // The student page: connects the buttons and cards to the micro:bit.
 
+import { HistoryChart } from './history-chart.js';
 import { MicrobitLink } from './microbit-link.js';
 import { Outbox, Sender, SlotMaker } from './recorder.js';
 
@@ -23,6 +24,8 @@ const clockOffset = Number(page.serverNow) - Date.now();
 const slots = new SlotMaker();
 const outbox = new Outbox(`readings:${page.student}`);
 const pressedUntil = { A: 0, B: 0 };
+const chart = new HistoryChart(page.zone);
+let savedOnChart = null;
 let lastReadingAt = null;
 
 function showProblem(text) {
@@ -105,6 +108,12 @@ function keep(reading) {
 }
 
 function showSaving({ state, saved, waiting }) {
+    if (saved !== savedOnChart && waiting === 0) {
+        savedOnChart = saved;
+        chart.news();
+        $('csv').hidden = saved === 0;
+        $('csv-empty').hidden = saved > 0;
+    }
     const count = `${saved} ${saved === 1 ? 'reading' : 'readings'} saved`;
     $('saving').dataset.state = state;
     $('saving').textContent = {

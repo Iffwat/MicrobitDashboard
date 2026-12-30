@@ -8,10 +8,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&display=swap">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    <script src="{{ asset('vendor/chartjs/chart-4.6.4.min.js') }}" defer></script>
     <script type="module" src="{{ asset('js/student.js') }}"></script>
 </head>
 <body data-student="{{ $student->id }}" data-server-now="{{ $serverNow }}" data-saved="{{ $savedCount }}"
-      data-open="{{ $workshop->isOpen() ? 'yes' : 'no' }}" data-csrf="{{ csrf_token() }}">
+      data-open="{{ $workshop->isOpen() ? 'yes' : 'no' }}" data-csrf="{{ csrf_token() }}" data-zone="{{ config('app.local_timezone') }}">
     <header class="site-header">
         <div class="wrap header-row">
             <div>
@@ -29,6 +30,8 @@
         <div class="wrap">
             <a href="#connection-section">Connection</a>
             <a href="#live">Live readings</a>
+            <a href="#history">History</a>
+            <a href="#download">Download</a>
             <a href="#starter">Starter program</a>
         </div>
     </nav>
@@ -97,6 +100,40 @@
                     </div>
                 </div>
             </div>
+        </section>
+
+        <section id="history">
+            <h2>History</h2>
+            <div class="chart-controls">
+                <div class="chips" role="group" aria-label="Choose a sensor">
+                    <button type="button" data-sensor="temperature" aria-pressed="true">Temperature</button>
+                    <button type="button" data-sensor="light" aria-pressed="false">Light</button>
+                    <button type="button" data-sensor="sound" aria-pressed="false">Sound</button>
+                    <button type="button" data-sensor="tilt" aria-pressed="false">Tilt</button>
+                    <button type="button" data-sensor="buttons" aria-pressed="false">Buttons</button>
+                </div>
+                <div class="chips" role="group" aria-label="Choose how much time to show">
+                    <button type="button" data-range="short" aria-pressed="false">Last 10 minutes</button>
+                    <button type="button" data-range="hour" aria-pressed="true">Last hour</button>
+                    <button type="button" data-range="all" aria-pressed="false">Everything</button>
+                </div>
+            </div>
+            <p class="note" id="history-empty">Your chart appears here a few seconds after the first reading is saved.</p>
+            <div id="history-body" hidden>
+                <div class="chart-key" id="history-key"></div>
+                <div class="chart-box"><canvas id="chart" role="img"></canvas></div>
+                <p id="history-summary"></p>
+                <p class="chart-breaks" id="history-breaks"></p>
+                <p class="note" id="history-thinned" hidden></p>
+            </div>
+            <p class="problem" id="history-problem" role="status" hidden>The chart could not be updated. It will try again with the next saved reading.</p>
+        </section>
+
+        <section id="download">
+            <h2>Download</h2>
+            <p class="note">All your readings in a CSV file that opens in Excel. They are deleted after {{ $lastDay->format('j F') }}.</p>
+            <p id="csv-empty" class="note" @if ($savedCount) hidden @endif>There is nothing to download yet.</p>
+            <p><a class="button" id="csv" href="{{ route('readings.csv') }}" download @if (! $savedCount) hidden @endif>Download CSV</a></p>
         </section>
 
         <section id="starter">

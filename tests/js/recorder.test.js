@@ -1,4 +1,4 @@
-// Run with: node --test --test-force-exit tests/js/reading.test.js tests/js/recorder.test.js
+// Run with: node --test --test-force-exit tests/js/reading.test.js tests/js/recorder.test.js tests/js/history.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Outbox, Sender, SlotMaker } from '../../public/js/recorder.js';
