@@ -1,6 +1,6 @@
 // The history section, on the student page and on the teacher's page for one student. Chart.js draws; history.js decides what to draw.
 
-import { SENSORS, breaks, linePoints, pressPoints, summary, timeTicks } from './history.js';
+import { allSensors, breaks, linePoints, pressPoints, roomFor, summary, timeTicks } from './history.js';
 
 const COLOURS = ['#1c4fd8', '#d9541e'];
 const INK = '#51607d';
@@ -18,6 +18,7 @@ export class HistoryChart {
     #range = 'hour';
     #readings = [];
     #stepMs = 5000;
+    #sensors = allSensors({});
     #chart = null;
     #loading = null;
     #again = false;
@@ -27,12 +28,11 @@ export class HistoryChart {
     constructor(zone, url) {
         this.#zone = zone;
         this.#url = url;
-        for (const button of document.querySelectorAll('[data-sensor]')) {
-            button.addEventListener('click', () => {
-                this.#sensor = button.dataset.sensor;
-                this.#show();
-            });
-        }
+        $('history-sensors').addEventListener('click', ({ target }) => {
+            if (!target.dataset.sensor) return;
+            this.#sensor = target.dataset.sensor;
+            this.#show();
+        });
         for (const button of document.querySelectorAll('[data-range]')) {
             button.addEventListener('click', () => {
                 this.#range = button.dataset.range;
@@ -76,14 +76,28 @@ export class HistoryChart {
                 signal: AbortSignal.timeout(15000),
             });
             if (!response.ok) throw new Error(`The server answered ${response.status}`);
-            const { step, readings } = await response.json();
+            const { step, readings, names } = await response.json();
             if (range !== this.#range) return;
             this.#stepMs = step * 1000;
             this.#readings = readings;
+            this.#sensors = allSensors(names);
+            this.#addButtons();
             $('history-problem').hidden = true;
             this.#show();
         } catch {
             $('history-problem').hidden = false;       // the chart keeps what it already shows
+        }
+    }
+
+    // One button for each of the student's own values.
+    #addButtons() {
+        for (const [key, { label, own }] of Object.entries(this.#sensors)) {
+            if (!own || document.querySelector(`[data-sensor="${key}"]`)) continue;
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset.sensor = key;
+            button.textContent = label;
+            $('history-sensors').append(button);
         }
     }
 
@@ -96,7 +110,7 @@ export class HistoryChart {
         $('history-body').hidden = empty;
         if (empty) return;
 
-        const sensor = SENSORS[this.#sensor];
+        const sensor = this.#sensors[this.#sensor];
         $('history-key').replaceChildren(...(sensor.lines.length > 1 && this.#sensor !== 'buttons' ? sensor.lines.map((line, i) => this.#keyItem(line.label, i)) : []));
         $('history-summary').textContent = this.#words(sensor);
         $('history-breaks').textContent = this.#breakWords();
@@ -122,7 +136,8 @@ export class HistoryChart {
         return sensor.lines.map((line) => {
             const found = summary(this.#readings, line.letter);
             const name = sensor.lines.length > 1 ? `${line.label}: ` : '';
-            return found ? `${name}lowest ${found.lowest}${sensor.unit}, highest ${found.highest}${sensor.unit}, latest ${found.latest}${sensor.unit}.` : '';
+            if (!found) return `No readings of ${line.label} in this time.`;
+            return `${name}lowest ${found.lowest}${sensor.unit}, highest ${found.highest}${sensor.unit}, latest ${found.latest}${sensor.unit}.`;
         }).join(' ').replace(/^l/, 'L');
     }
 
@@ -138,7 +153,10 @@ export class HistoryChart {
         const buttons = this.#sensor === 'buttons';
         const from = this.#readings[0].t;
         const to = Math.max(this.#readings.at(-1).t, from + 60000);
-        const temperatures = sensor.room ? summary(this.#readings, sensor.lines[0].letter) : null;
+        const range = summary(this.#readings, sensor.lines[0].letter) ?? { lowest: 0, highest: 1 };
+        const scale = buttons ? { min: -0.5, max: 1.5 }
+            : sensor.room ? { min: range.lowest - sensor.room, max: range.highest + sensor.room }
+                : sensor.own ? roomFor(range) : sensor;
         const zones = breaks(this.#readings, this.#stepMs);
 
         const datasets = sensor.lines.map((line, i) => ({
@@ -171,14 +189,14 @@ export class HistoryChart {
                     grid: { display: false }, border: { color: GRID },
                 },
                 y: {
-                    min: buttons ? -0.5 : temperatures ? temperatures.lowest - sensor.room : sensor.min,
-                    max: buttons ? 1.5 : temperatures ? temperatures.highest + sensor.room : sensor.max,
+                    min: scale.min,
+                    max: scale.max,
                     afterBuildTicks: (axis) => {
                         if (buttons) axis.ticks = [{ value: 0 }, { value: 1 }];
                         else if (sensor.max === 255) axis.ticks = [0, 50, 100, 150, 200, 255].map((value) => ({ value }));
                         else if (sensor.max === 180) axis.ticks = [-180, -90, 0, 90, 180].map((value) => ({ value }));
                     },
-                    ticks: { color: INK, font: FONT, precision: 0, callback: (value) => (buttons ? ['B', 'A'][value] : `${value}${sensor.unit}`) },
+                    ticks: { color: INK, font: FONT, precision: sensor.own ? undefined : 0, callback: (value) => (buttons ? ['B', 'A'][value] : `${Number(value.toFixed(2))}${sensor.unit}`) },
                     grid: { color: GRID }, border: { display: false },
                 },
             },

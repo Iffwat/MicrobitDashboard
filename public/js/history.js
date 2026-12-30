@@ -12,6 +12,18 @@ export const SENSORS = {
     buttons: { label: 'Buttons', lines: [{ letter: 'B', bit: 1, label: 'A' }, { letter: 'B', bit: 2, label: 'B' }] },
 };
 
+// The built-in sensors, and the student's own values: { A: 'Soil' }.
+export function allSensors(names) {
+    const own = Object.entries(names).map(([letter, label]) => [`own-${letter}`, { label, unit: '', own: true, lines: [{ letter, label }] }]);
+    return { ...SENSORS, ...Object.fromEntries(own) };
+}
+
+// The scale for a value that has no fixed range: a little room above and below.
+export function roomFor({ lowest, highest }) {
+    const room = Math.max((highest - lowest) * 0.1, 1);
+    return { min: Math.floor(lowest - room), max: Math.ceil(highest + room) };
+}
+
 // Points for one line. A null point between two readings makes the chart break the line,
 // so time without readings is never drawn as if it had been measured.
 export function linePoints(readings, letter, stepMs = SLOT_MS) {

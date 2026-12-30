@@ -6,7 +6,7 @@
     <script type="module" src="{{ asset('js/student.js') }}"></script>
 </head>
 <body data-student="{{ $student->id }}" data-server-now="{{ $serverNow }}" data-saved="{{ $savedCount }}"
-      data-open="{{ $workshop->isOpen() ? 'yes' : 'no' }}" data-csrf="{{ csrf_token() }}" data-zone="{{ config('app.local_timezone') }}">
+      data-open="{{ $workshop->isOpen() ? 'yes' : 'no' }}" data-csrf="{{ csrf_token() }}" data-own-names="{{ json_encode($student->own_sensors ?? (object) []) }}" data-zone="{{ config('app.local_timezone') }}">
     <header class="site-header">
         <div class="wrap header-row">
             <div>
@@ -26,7 +26,7 @@
             <a href="#live">Live readings</a>
             <a href="#history">History</a>
             <a href="#download">Download</a>
-            <a href="#starter">Starter program</a>
+            <a href="#starter">Program</a>
         </div>
     </nav>
 
@@ -47,13 +47,13 @@
             <p class="problem" id="problem" role="alert" hidden></p>
             <noscript><p class="problem">This page needs JavaScript. Turn it on in your browser, then reload.</p></noscript>
             <p class="saving" id="saving" role="status"></p>
-            <p>First time with this micro:bit? <a href="#starter"><b>Get the starter program</b></a></p>
+            <p>First time with this micro:bit? <a href="#starter"><b>Put the program on it</b></a></p>
         </section>
 
         <section id="live">
             <h2>Live readings</h2>
             <p class="freshness" id="freshness">Readings appear here when your micro:bit is connected.</p>
-            <div class="cards">
+            <div class="cards" id="cards">
                 <div class="card">
                     <h3>Temperature</h3>
                     <div class="value" id="temperature">--</div>
@@ -109,17 +109,23 @@
         </section>
 
         <section id="starter">
-            <h2>Starter program</h2>
+            <h2>Program your micro:bit</h2>
+            <h3>Make it with blocks</h3>
+            <ol class="steps">
+                <li>Open <a href="https://makecode.microbit.org" target="_blank" rel="noopener">makecode.microbit.org</a> and click <b>New Project</b>.</li>
+                <li>Click <b>Extensions</b>, paste <code>https://github.com/Iffwat/iot-Dashboard</code> into the search box and press Enter. Choose <b>iot-dashboard</b>. If MakeCode asks to remove Radio, agree.</li>
+                <li>From <b>IoT Dashboard</b>, drag <b>start IoT dashboard</b> into <b>on start</b>.</li>
+                <li>To show a number of your own, drag <b>show value on dashboard</b> into <b>forever</b>. Type a name, such as Soil, and add your number.</li>
+                <li>Download the program to your micro:bit. It scrolls its name, such as <b>vopet</b>. Then click <b>Connect micro:bit</b> on this page and choose that name.</li>
+            </ol>
             @if ($starterReady)
+                <h3>Or use the ready-made program</h3>
                 <ol class="steps">
                     <li>Plug the micro:bit into this computer with its USB cable. A drive named <b>MICROBIT</b> appears.</li>
                     <li>Download the program and copy the file onto the <b>MICROBIT</b> drive.</li>
-                    <li>Wait until the light on the back stops flashing. The micro:bit then scrolls its name, such as <b>vopet</b>.</li>
-                    <li>Click <b>Connect micro:bit</b> and choose that name. Touch the gold logo to see the name again.</li>
+                    <li>Wait until the light on the back stops flashing. The micro:bit then scrolls its name.</li>
                 </ol>
                 <p><a class="button plain" href="{{ asset('starter/'.$starterFile) }}" download>Download starter program</a></p>
-            @else
-                <p class="note">The starter program is not on this site yet. Ask your teacher for a micro:bit that is ready to use.</p>
             @endif
         </section>
     </main>

@@ -39,14 +39,16 @@ class ReadingsCsv
         $file = 'microbit-readings-'.(Str::slug($title) ?: 'data').'.csv';
 
         return response()->streamDownload(function () use ($students, $names) {
+            $own = self::ownNames($students);
             $extra = self::extraLetters($students);
             $out = fopen('php://output', 'w');
             fwrite($out, "\u{FEFF}");       // so that Excel reads °C correctly
-            fputcsv($out, [...($names ? ['Nickname'] : []), 'Time', ...array_values(self::COLUMNS), ...$extra], escape: '');
+            fputcsv($out, [...($names ? ['Nickname'] : []), 'Time', ...array_values(self::COLUMNS), ...$own, ...$extra], escape: '');
 
             foreach ($students as $student) {
+                $letters = [...array_keys(self::COLUMNS), ...array_map(fn ($name) => self::letterOf($student, $name), $own), ...$extra];
                 foreach ($student->readings()->orderBy('slot')->lazy() as $reading) {
-                    fputcsv($out, [...($names ? [$student->nickname] : []), ...self::row($reading, $extra)], escape: '');
+                    fputcsv($out, [...($names ? [$student->nickname] : []), ...self::row($reading, $letters)], escape: '');
                 }
             }
             fclose($out);
@@ -54,18 +56,42 @@ class ReadingsCsv
     }
 
     /**
-     * @param  list<string>  $extra
+     * @param  list<string|null>  $letters
      * @return list<int|string>
      */
-    private static function row(Reading $reading, array $extra): array
+    private static function row(Reading $reading, array $letters): array
     {
         $row = [$reading->taken_at->setTimezone(config('app.local_timezone'))->format('Y-m-d H:i:s')];
-        foreach ([...array_keys(self::COLUMNS), ...$extra] as $letter) {
-            $value = $reading->data[$letter] ?? '';
+        foreach ($letters as $letter) {
+            $value = $letter === null ? '' : ($reading->data[$letter] ?? '');
             $row[] = $letter === 'B' ? (self::BUTTONS[$value] ?? '') : $value;
         }
 
         return $row;
+    }
+
+    /**
+     * The students' own values, one column for each name. Two students who both send "Soil"
+     * share a column, whichever letter each of them uses.
+     *
+     * @param  Collection<int, Student>  $students
+     * @return list<string>
+     */
+    private static function ownNames(Collection $students): array
+    {
+        return $students->flatMap(fn (Student $student) => array_values($student->own_sensors ?? []))
+            ->unique(fn (string $name) => Str::lower($name))->values()->all();
+    }
+
+    private static function letterOf(Student $student, string $name): ?string
+    {
+        foreach ($student->own_sensors ?? [] as $letter => $label) {
+            if (Str::lower($label) === Str::lower($name)) {
+                return $letter;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -77,8 +103,9 @@ class ReadingsCsv
     private static function extraLetters(Collection $students): array
     {
         $letters = [];
+        $named = $students->mapWithKeys(fn (Student $student) => [$student->id => $student->own_sensors ?? []]);
         foreach (Reading::whereIn('student_id', $students->pluck('id'))->lazyById() as $reading) {
-            $letters += array_diff_key($reading->data, self::COLUMNS);
+            $letters += array_diff_key($reading->data, self::COLUMNS, $named[$reading->student_id]);
         }
         ksort($letters);
 

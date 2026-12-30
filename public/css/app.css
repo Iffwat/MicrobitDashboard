@@ -86,6 +86,8 @@ main > section { display: flex; flex-direction: column; gap: 18px; scroll-margin
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; }
 .card { display: flex; flex-direction: column; gap: 14px; padding: 20px; border-radius: 16px; background: var(--card); }
 .card .value { font-size: 44px; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; }
+.card.own { background: #fff0ec; }
+.card.own h3, .card.own .value { overflow-wrap: anywhere; }
 .bar { margin-top: auto; height: 14px; border-radius: 7px; background: var(--track); overflow: hidden; }
 .bar div { width: 0; height: 100%; background: var(--blue); }
 .scale { display: flex; justify-content: space-between; color: var(--quiet); font-size: 13px; }

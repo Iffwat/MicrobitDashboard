@@ -85,19 +85,22 @@ class ReadingController extends Controller
             $student->update(['microbit_name' => $request->input('microbit')]);
         }
 
+        $student->learnOwnSensors($request->input('names'));
+
         return response()->json(['saved' => $saved]);
     }
 
-    /** @return array<string, int>|null */
+    /** @return array<string, int|float>|null */
     private function clean(mixed $data): ?array
     {
         if (! is_array($data) || ! $data || count($data) > self::MOST_SENSORS) {
             return null;
         }
         foreach ($data as $letter => $value) {
-            if (! preg_match('/^[A-Z]$/', (string) $letter) || ! is_int($value) || abs($value) > 100000) {
+            if (! preg_match('/^[A-Z]$/', (string) $letter) || (! is_int($value) && ! is_float($value)) || abs($value) > 100000) {
                 return null;
             }
+            $data[$letter] = is_float($value) ? round($value, 2) : $value;
         }
 
         return $data;

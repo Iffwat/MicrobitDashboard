@@ -5,10 +5,13 @@ export const STEP_MS = 500;        // the board takes a reading every half secon
 
 // "123,T28,L120,S45,P-12,R5,B1" becomes { count: 123, data: { T: 28, L: 120, ... } }.
 // Letters this page does not know are kept, so a newer program still works.
+// "W=Soil" becomes { name: { letter: 'W', label: 'Soil' } }: a value the student named.
 export function parseLine(line) {
     const text = line.trim();
     if (/^v\d+$/.test(text)) return { version: Number(text.slice(1)) };
-    if (!/^\d+(,[A-Z]-?\d+)+$/.test(text)) return null;
+    const name = /^([A-Z])=(.+)$/.exec(text);
+    if (name) return { name: { letter: name[1], label: name[2] } };
+    if (!/^\d+(,[A-Z]-?\d+(\.\d+)?)+$/.test(text)) return null;
 
     const [count, ...parts] = text.split(',');
     const data = {};

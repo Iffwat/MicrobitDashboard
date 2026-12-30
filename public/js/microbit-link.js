@@ -1,6 +1,8 @@
 // Keeps one micro:bit connected over Bluetooth and reports what happens as events:
 //   state    { state, name }       state is idle, connecting, connected or lost
 //   reading  { count, data, takenAt, restarted, missing }
+//   name     { letter, label }     the student's own value on this board
+//   restart                        a board was chosen, so earlier names no longer count
 //   problem  { code, detail }      code is no-board, search-failed, wrong-program or connect-failed
 
 import { LineJoiner, ReadingClock, parseLine } from './reading.js';
@@ -16,6 +18,7 @@ export class MicrobitLink extends EventTarget {
     #output = null;
     #state = 'idle';
     #joiner = new LineJoiner();
+    #decoder = new TextDecoder();
     #clock = new ReadingClock();
     #version = null;
     #started = false;       // true once this board has sent a reading
@@ -56,6 +59,7 @@ export class MicrobitLink extends EventTarget {
         this.#clock = new ReadingClock();
         this.#version = null;
         this.#started = false;
+        this.#send('restart');
         this.#setState('connecting');
 
         try {
@@ -83,6 +87,7 @@ export class MicrobitLink extends EventTarget {
         this.#output?.removeEventListener('characteristicvaluechanged', this.#onData);
         this.#output = output;
         this.#joiner.clear();
+        this.#decoder = new TextDecoder();      // a letter such as é can arrive in two pieces
         this.#badLines = 0;
         output.addEventListener('characteristicvaluechanged', this.#onData);
         await output.startNotifications();
@@ -108,13 +113,17 @@ export class MicrobitLink extends EventTarget {
     };
 
     #onData = (event) => {
-        for (const line of this.#joiner.add(new TextDecoder().decode(event.target.value))) this.#read(line);
+        for (const line of this.#joiner.add(this.#decoder.decode(event.target.value, { stream: true }))) this.#read(line);
     };
 
     #read(line) {
         const message = parseLine(line);
         if (message?.version) {
             this.#version = message.version;
+            return;
+        }
+        if (message?.name && this.#version !== null) {
+            this.#send('name', message.name);
             return;
         }
         if (!message || this.#version === null) {

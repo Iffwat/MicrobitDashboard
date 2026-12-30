@@ -2,6 +2,7 @@
 
 import { HistoryChart } from './history-chart.js';
 import { MicrobitLink } from './microbit-link.js';
+import { OwnSensors } from './own-sensors.js';
 import { Outbox, Sender, SlotMaker } from './recorder.js';
 
 const LATE_MS = 3000;           // an older reading goes to the history, not to the live cards
@@ -11,7 +12,7 @@ const PRESS_SHOWN_MS = 1200;    // a quick press stays visible this long
 const PROBLEMS = {
     'no-board': 'No micro:bit was chosen. If yours was not in the list, turn Bluetooth off and on, press the reset button on the micro:bit, then try again. A micro:bit that is connected to another computer does not appear.',
     'search-failed': 'The browser could not search for a micro:bit. Check that Bluetooth is on, then try again.',
-    'wrong-program': 'This micro:bit does not have the newest starter program. Put the program from this page on it, then connect again.',
+    'wrong-program': 'This micro:bit is not sending to the dashboard. Follow the steps under "Program your micro:bit", then connect again.',
     'connect-failed': 'Could not connect. Press the reset button on the micro:bit, wait for its name to scroll past, then try again.',
 };
 
@@ -23,6 +24,7 @@ const page = document.body.dataset;
 const clockOffset = Number(page.serverNow) - Date.now();
 const slots = new SlotMaker();
 const outbox = new Outbox(`readings:${page.student}`);
+const own = new OwnSensors(JSON.parse(page.ownNames));
 const pressedUntil = { A: 0, B: 0 };
 const chart = new HistoryChart(page.zone, '/readings');
 let savedOnChart = null;
@@ -55,7 +57,8 @@ function showBar(id, value, min, max) {
     $(id).style.width = `${share * 100}%`;
 }
 
-function showReading({ data, takenAt }) {
+function showReading({ data: sent, takenAt }) {
+    const data = own.translate(sent);
     lastReadingAt = Date.now();
     keep(slots.add(takenAt + clockOffset, data));
     if (lastReadingAt - takenAt > LATE_MS) return;
@@ -77,10 +80,29 @@ function showReading({ data, takenAt }) {
         $('tilt-side').textContent = `${data.R}°`;
         $('board').style.transform = `rotate(${data.R}deg)`;
     }
+    for (const card of document.querySelectorAll('[data-own]')) {
+        if (card.dataset.own in data) card.querySelector('.value').textContent = data[card.dataset.own];
+    }
     if (data.B & 1) pressedUntil.A = lastReadingAt + PRESS_SHOWN_MS;
     if (data.B & 2) pressedUntil.B = lastReadingAt + PRESS_SHOWN_MS;
     showButtons();
     showFreshness();
+}
+
+// A card for a value the student named with the "show value" block.
+function showOwnCard({ letter: boardLetter, label: text }) {
+    const named = own.learn(boardLetter, text);
+    if (!named || document.querySelector(`[data-own="${named.letter}"]`)) return;
+    const card = document.createElement('div');
+    const title = document.createElement('h3');
+    const value = document.createElement('div');
+    card.className = 'card own';
+    card.dataset.own = named.letter;
+    title.textContent = named.label;
+    value.className = 'value';
+    value.textContent = '--';
+    card.append(title, value);
+    $('cards').append(card);
 }
 
 function showButtons() {
@@ -134,7 +156,7 @@ const sender = new Sender({
         const response = await fetch('/readings', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': page.csrf },
-            body: JSON.stringify({ student: Number(page.student), microbit: link.name.slice(0, 20) || null, readings }),
+            body: JSON.stringify({ student: Number(page.student), microbit: link.name.slice(0, 20) || null, names: own.names, readings }),
             signal: AbortSignal.timeout(15000),
         });
         const body = response.ok ? await response.json() : {};
@@ -143,6 +165,11 @@ const sender = new Sender({
 });
 
 link.addEventListener('state', (event) => showState(event.detail));
+link.addEventListener('restart', () => {
+    own.forgetBoard();
+    for (const card of document.querySelectorAll('[data-own]')) card.remove();
+});
+link.addEventListener('name', (event) => showOwnCard(event.detail));
 link.addEventListener('reading', (event) => showReading(event.detail));
 link.addEventListener('problem', (event) => showProblem(PROBLEMS[event.detail.code]));
 

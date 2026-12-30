@@ -32,6 +32,7 @@ class History
 
         return response()->json([
             'step' => $every * Reading::SLOT_SECONDS,
+            'names' => (object) ($student->own_sensors ?? []),
             'readings' => $query->orderBy('slot')->get()->map(fn (Reading $reading) => [
                 't' => $reading->taken_at->getTimestampMs(),
                 'data' => $reading->data,

@@ -1,5 +1,5 @@
 <div class="chart-controls">
-    <div class="chips" role="group" aria-label="Choose a sensor">
+    <div class="chips" id="history-sensors" role="group" aria-label="Choose a sensor">
         <button type="button" data-sensor="temperature" aria-pressed="true">Temperature</button>
         <button type="button" data-sensor="light" aria-pressed="false">Light</button>
         <button type="button" data-sensor="sound" aria-pressed="false">Sound</button>

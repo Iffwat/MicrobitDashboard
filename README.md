@@ -44,9 +44,11 @@ After a `git pull`, run `composer install` and `php artisan migrate` again. They
 
 On your own computer, `php artisan schedule:work` does the same while it is open.
 
-## Starter program
+## Programs for the micro:bit
 
-`class-test/microbit-program.ts` is the micro:bit program. Save the file MakeCode downloads as `public/starter/microbit-starter.hex`, and the student page shows a download button for it.
+Students add the blocks from [Iffwat/iot-Dashboard](https://github.com/Iffwat/iot-Dashboard) to MakeCode. The student page shows the steps.
+
+A ready-made program is optional: save a MakeCode download as `public/starter/microbit-starter.hex`, and the student page also shows a download button for it. `class-test/microbit-program.ts` still works with the dashboard.
 
 ## Where things are
 
