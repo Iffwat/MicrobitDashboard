@@ -2,9 +2,9 @@
 
 import { allSensors, breaks, linePoints, pressPoints, roomFor, summary, timeTicks } from './history.js';
 
-const COLOURS = ['#1c4fd8', '#d9541e'];
-const INK = '#51607d';
-const GRID = '#d5dcea';
+const COLOURS = ['#c98a12', '#4d9bff'];
+const INK = '#b4c2ee';
+const GRID = '#24407f';
 const FONT = { family: 'Lexend, system-ui, "Segoe UI", sans-serif', size: 13 };
 const NEWS_EVERY_MS = 15000;
 const MINUTES = { short: 10, hour: 60, all: null };
@@ -164,7 +164,7 @@ export class HistoryChart {
             data: buttons ? pressPoints(this.#readings, line.bit) : linePoints(this.#readings, line.letter, this.#stepMs),
             borderColor: COLOURS[i],
             backgroundColor: COLOURS[i],
-            borderWidth: 2,
+            borderWidth: 2.5,
             showLine: !buttons,
             // A reading with a break on both sides has no line, so it needs a dot to be seen.
             pointRadius: buttons ? 5 : (context) => {
@@ -203,7 +203,7 @@ export class HistoryChart {
             plugins: {
                 legend: { display: false },
                 tooltip: {
-                    backgroundColor: '#121a2e', titleFont: FONT, bodyFont: FONT, padding: 10, displayColors: sensor.lines.length > 1,
+                    backgroundColor: '#060e2b', titleFont: FONT, bodyFont: FONT, padding: 10, displayColors: sensor.lines.length > 1,
                     callbacks: {
                         title: (items) => (items.length ? this.#time(items[0].raw.x, true) : ''),
                         label: (item) => (buttons ? `Button ${item.dataset.label} pressed` : `${item.dataset.label}: ${item.raw.y}${sensor.unit}`),
@@ -247,7 +247,7 @@ const breakZones = {
     beforeDatasetsDraw(chart, args, { zones }) {
         const { ctx, chartArea: area, scales: { x } } = chart;
         ctx.save();
-        ctx.fillStyle = '#ffe7e0';
+        ctx.fillStyle = '#4a2450';
         for (const zone of zones ?? []) {
             const left = x.getPixelForValue(zone.from);
             ctx.fillRect(left, area.top, x.getPixelForValue(zone.to) - left, area.bottom - area.top);

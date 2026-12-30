@@ -80,3 +80,7 @@ node --test --test-force-exit tests/js/reading.test.js tests/js/recorder.test.js
 ```
 
 A counter that goes up every half second, then temperature (°C), light (0 to 255), sound (0 to 255), tilt forward and back, tilt left and right (degrees), and buttons pressed since the last reading (0 none, 1 A, 2 B, 3 both). The board keeps up to 60 seconds of readings when the connection drops and sends them afterwards.
+
+## The 3D board
+
+`public/js/board-3d.js` draws the board, and `public/js/tilt.js` works out how it is turned from the two tilt angles. `public/vendor/three` holds only the parts of three.js 0.188.0 that the board uses, packed with esbuild, so there is no build step here. A browser that cannot draw 3D shows a flat board.

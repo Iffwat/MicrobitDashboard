@@ -53,46 +53,70 @@
         <section id="live">
             <h2>Live readings</h2>
             <p class="freshness" id="freshness">Readings appear here when your micro:bit is connected.</p>
-            <div class="cards" id="cards">
-                <div class="card">
-                    <h3>Temperature</h3>
-                    <div class="value" id="temperature">--</div>
-                    <div class="bar" aria-hidden="true"><div id="temperature-bar"></div></div>
-                    <div class="scale"><span>-5</span><span>50</span></div>
+            <div class="bench" id="bench" data-live="no">
+                <div class="column">
+                    <div class="card" id="card-T">
+                        <h3>Temperature</h3>
+                        <div class="value" id="temperature">--</div>
+                        <div class="bar" aria-hidden="true"><div id="temperature-bar"></div></div>
+                        <div class="scale"><span>-5</span><span>50</span></div>
+                    </div>
+                    <div class="card" id="card-L">
+                        <h3>Light</h3>
+                        <div class="value" id="light">--</div>
+                        <div class="bar" aria-hidden="true"><div id="light-bar"></div></div>
+                        <div class="scale"><span>0 dark</span><span>255 bright</span></div>
+                    </div>
+                    <div class="card" id="card-S">
+                        <h3>Sound</h3>
+                        <div class="value" id="sound">--</div>
+                        <div class="bar" aria-hidden="true"><div id="sound-bar"></div></div>
+                        <div class="scale"><span>0 quiet</span><span>255 loud</span></div>
+                    </div>
                 </div>
-                <div class="card">
-                    <h3>Light</h3>
-                    <div class="value" id="light">--</div>
-                    <div class="bar" aria-hidden="true"><div id="light-bar"></div></div>
-                    <div class="scale"><span>0 dark</span><span>255 bright</span></div>
-                </div>
-                <div class="card">
-                    <h3>Sound</h3>
-                    <div class="value" id="sound">--</div>
-                    <div class="bar" aria-hidden="true"><div id="sound-bar"></div></div>
-                    <div class="scale"><span>0 quiet</span><span>255 loud</span></div>
-                </div>
-                <div class="card">
-                    <h3>Tilt</h3>
-                    <div class="board-box" aria-hidden="true">
+
+                <div class="stage" id="stage">
+                    <div class="stage-view" id="stage-view" aria-hidden="true">
                         <div class="board" id="board">
                             @foreach (str_split('0101011111111110111000100') as $led)
                                 <i @class(['on' => $led === '1'])></i>
                             @endforeach
                         </div>
                     </div>
-                    <div class="pairs">
-                        <div><span>Forward, back</span><b id="tilt-forward">--</b></div>
-                        <div><span>Left, right</span><b id="tilt-side">--</b></div>
+                    <p id="posture">Your micro:bit appears here</p>
+                </div>
+
+                <div class="column">
+                    <div class="card" id="card-tilt">
+                        <h3>Tilt</h3>
+                        <div class="dials">
+                            <div class="dial">
+                                <svg viewBox="-50 -50 100 100" aria-hidden="true">
+                                    <circle r="44" /><path class="ticks" d="M-44 0h8M36 0h8M0-44v8M0 36v8" /><path class="level" d="M-32 0h64" />
+                                    <g id="dial-forward"><path d="M-36 0h72" /><circle class="logo-end" cx="36" r="6" /></g>
+                                </svg>
+                                <b id="tilt-forward">--</b><span>Forward, back</span>
+                            </div>
+                            <div class="dial">
+                                <svg viewBox="-50 -50 100 100" aria-hidden="true">
+                                    <circle r="44" /><path class="ticks" d="M-44 0h8M36 0h8M0-44v8M0 36v8" /><path class="level" d="M-32 0h64" />
+                                    <g id="dial-side"><path d="M-36 0h72" /></g>
+                                </svg>
+                                <b id="tilt-side">--</b><span>Left, right</span>
+                            </div>
+                        </div>
+                        <p class="dial-note">The red dot is the logo end.</p>
+                    </div>
+                    <div class="card" id="card-B">
+                        <h3>Buttons</h3>
+                        <div class="pads">
+                            <div><div class="pad" id="button-A" data-pressed="false">A</div><span id="button-A-text">Not pressed</span></div>
+                            <div><div class="pad" id="button-B" data-pressed="false">B</div><span id="button-B-text">Not pressed</span></div>
+                        </div>
                     </div>
                 </div>
-                <div class="card">
-                    <h3>Buttons</h3>
-                    <div class="pads">
-                        <div><div class="pad" id="button-A" data-pressed="false">A</div><span id="button-A-text">Not pressed</span></div>
-                        <div><div class="pad" id="button-B" data-pressed="false">B</div><span id="button-B-text">Not pressed</span></div>
-                    </div>
-                </div>
+
+                <div class="own-cards" id="own-cards"></div>
             </div>
         </section>
 

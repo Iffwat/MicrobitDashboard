@@ -7,10 +7,12 @@
     <div class="join">
         <div class="join-side">
             <strong>{{ config('app.name') }}</strong>
-            <div class="leds" aria-hidden="true">
+            <div class="big-board" aria-hidden="true">
+                <div class="leds">
                 @foreach (str_split('0101011111111110111000100') as $led)
                     <i @class(['on' => $led === '1'])></i>
                 @endforeach
+                </div>
             </div>
             <h1>See what your micro:bit senses, live</h1>
         </div>

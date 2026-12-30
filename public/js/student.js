@@ -4,6 +4,8 @@ import { HistoryChart } from './history-chart.js';
 import { MicrobitLink } from './microbit-link.js';
 import { OwnSensors } from './own-sensors.js';
 import { Outbox, Sender, SlotMaker } from './recorder.js';
+import { posture } from './tilt.js';
+import { Tracks } from './tracks.js';
 
 const LATE_MS = 3000;           // an older reading goes to the history, not to the live cards
 const QUIET_MS = 5000;          // after this long without a reading, say so
@@ -27,8 +29,11 @@ const outbox = new Outbox(`readings:${page.student}`);
 const own = new OwnSensors(JSON.parse(page.ownNames));
 const pressedUntil = { A: 0, B: 0 };
 const chart = new HistoryChart(page.zone, '/readings');
+const tracks = new Tracks($('bench'), $('stage'));
+let board3d = null;            // stays null when this browser cannot draw 3D
 let savedOnChart = null;
 let lastReadingAt = null;
+let shownTilt = null;
 
 function showProblem(text) {
     $('problem').textContent = text;
@@ -52,6 +57,25 @@ function showState({ state, name }) {
     showFreshness();
 }
 
+// Puts a value on its card. When it changed, a pulse runs from the board to the card.
+function showValue(card, id, text) {
+    const place = typeof id === 'string' ? $(id) : id;
+    if (place.textContent === String(text)) return;
+    place.textContent = text;
+    tracks.pulse(card);
+}
+
+function showTilt(pitch, roll) {
+    shownTilt = [pitch, roll];
+    showValue($('card-tilt'), 'tilt-forward', `${pitch}°`);
+    showValue($('card-tilt'), 'tilt-side', `${roll}°`);
+    $('dial-forward').style.transform = `rotate(${-pitch}deg)`;
+    $('dial-side').style.transform = `rotate(${roll}deg)`;
+    $('posture').textContent = posture(pitch, roll);
+    if (board3d) board3d.turn(pitch, roll);
+    else $('board').style.transform = `rotate(${roll}deg)`;
+}
+
 function showBar(id, value, min, max) {
     const share = Math.min(1, Math.max(0, (value - min) / (max - min)));
     $(id).style.width = `${share * 100}%`;
@@ -64,24 +88,20 @@ function showReading({ data: sent, takenAt }) {
     if (lastReadingAt - takenAt > LATE_MS) return;
 
     if ('T' in data) {
-        $('temperature').textContent = `${data.T} °C`;
+        showValue($('card-T'), 'temperature', `${data.T} °C`);
         showBar('temperature-bar', data.T, -5, 50);
     }
     if ('L' in data) {
-        $('light').textContent = data.L;
+        showValue($('card-L'), 'light', data.L);
         showBar('light-bar', data.L, 0, 255);
     }
     if ('S' in data) {
-        $('sound').textContent = data.S;
+        showValue($('card-S'), 'sound', data.S);
         showBar('sound-bar', data.S, 0, 255);
     }
-    if ('P' in data && 'R' in data) {
-        $('tilt-forward').textContent = `${data.P}°`;
-        $('tilt-side').textContent = `${data.R}°`;
-        $('board').style.transform = `rotate(${data.R}deg)`;
-    }
+    if ('P' in data && 'R' in data) showTilt(data.P, data.R);
     for (const card of document.querySelectorAll('[data-own]')) {
-        if (card.dataset.own in data) card.querySelector('.value').textContent = data[card.dataset.own];
+        if (card.dataset.own in data) showValue(card, card.querySelector('.value'), data[card.dataset.own]);
     }
     if (data.B & 1) pressedUntil.A = lastReadingAt + PRESS_SHOWN_MS;
     if (data.B & 2) pressedUntil.B = lastReadingAt + PRESS_SHOWN_MS;
@@ -102,13 +122,16 @@ function showOwnCard({ letter: boardLetter, label: text }) {
     value.className = 'value';
     value.textContent = '--';
     card.append(title, value);
-    $('cards').append(card);
+    $('own-cards').append(card);
+    tracks.draw();
 }
 
 function showButtons() {
     for (const name of ['A', 'B']) {
         const pressed = pressedUntil[name] > Date.now();
+        if (pressed && $(`button-${name}`).dataset.pressed === 'false') tracks.pulse($('card-B'));
         $(`button-${name}`).dataset.pressed = pressed;
+        board3d?.press(name, pressed);
         $(`button-${name}-text`).textContent = pressed ? 'Pressed' : 'Not pressed';
     }
 }
@@ -121,8 +144,36 @@ function showFreshness() {
         const quiet = Date.now() - lastReadingAt;
         if (quiet > QUIET_MS) text = `No new readings for ${Math.round(quiet / 1000)} seconds. Waiting for the micro:bit to catch up.`;
     } else text = 'Not live: these are the last readings before the micro:bit disconnected.';
+    showLive(!text);
     $('freshness').textContent = text;
     $('freshness').hidden = !text;
+}
+
+// The board is bright only while readings arrive.
+function showLive(live) {
+    const word = live ? 'yes' : 'no';
+    if ($('bench').dataset.live === word) return;
+    $('bench').dataset.live = word;
+    if (board3d) board3d.live = live;
+}
+
+// The 3D board loads after the page works, and the flat one stays if it cannot.
+async function start3d() {
+    try {
+        const { Board3D } = await import('./board-3d.js');
+        await document.fonts.load('600 20px Oxanium');
+        const view = $('stage-view');
+        board3d = new Board3D(view, () => {
+            board3d = null;
+            view.querySelector('canvas').remove();
+            $('board').hidden = false;
+        });
+        $('board').hidden = true;
+        board3d.live = $('bench').dataset.live === 'yes';
+        if (shownTilt) board3d.turn(...shownTilt);
+    } catch (error) {
+        console.info('The 3D board is not available in this browser.', error);
+    }
 }
 
 function keep(reading) {
@@ -168,6 +219,7 @@ link.addEventListener('state', (event) => showState(event.detail));
 link.addEventListener('restart', () => {
     own.forgetBoard();
     for (const card of document.querySelectorAll('[data-own]')) card.remove();
+    tracks.draw();
 });
 link.addEventListener('name', (event) => showOwnCard(event.detail));
 link.addEventListener('reading', (event) => showReading(event.detail));
@@ -200,5 +252,6 @@ if (!MicrobitLink.supported) {
         : 'Bluetooth only works on a secure address. Open this page with https, or use http://localhost:8000 on your own computer.');
 }
 
+start3d();
 if (page.open === 'yes') sender.start();
 else showSaving({ state: 'ended', saved: Number(page.saved), waiting: 0 });

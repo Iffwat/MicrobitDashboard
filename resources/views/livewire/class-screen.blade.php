@@ -12,7 +12,7 @@
             </button>
         @endif
         <div class="class-actions">
-            <a class="button on-blue" href="{{ route('class.csv', $workshop) }}" download>Download CSV</a>
+            <a class="button plain" href="{{ route('class.csv', $workshop) }}" download>Download CSV</a>
             @if ($open)
                 <button class="button plain" type="button" onclick="document.getElementById('end-dialog').showModal()">End workshop</button>
             @else
