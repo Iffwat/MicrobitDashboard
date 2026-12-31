@@ -29,6 +29,7 @@ export class OwnCard {
     #largest = 0;
     #share = 0;
     #swing = new Swing();       // for a compass
+    #speed = 0;                 // for a spinning servo, in turns a second
     #time = Math.random() * 10;
     #live = false;
     #frame = null;
@@ -149,6 +150,15 @@ export class OwnCard {
         return this.#swing.still;
     }
 
+    // A spinning servo has no place to arrive at: it turns until its speed is 0.
+    #spin(still, passed) {
+        const goal = this.#live ? Math.max(-1, Math.min(1, (this.value ?? 0) / 100)) : 0;
+        this.#speed += (goal - this.#speed) * (still ? 1 : 1 - Math.exp(-passed / 180));
+        if (Math.abs(goal - this.#speed) < 0.01) this.#speed = goal;
+        if (!still) this.#share = (this.#share + this.#speed * Math.min(0.1, passed / 1000)) % 1;
+        return this.#speed === 0;
+    }
+
     #draw(now) {
         const passed = now - this.#last;
         if (passed < FRAME_MS && passed > 0) {
@@ -158,7 +168,8 @@ export class OwnCard {
         this.#last = now;
         const still = this.#still.matches;
         if (!still) this.#time += Math.min(0.1, passed / 1000);
-        const arrived = LOOKS[this.look].circle ? this.#turn(still, passed) : this.#slide(still, passed);
+        const { circle, spins } = LOOKS[this.look];
+        const arrived = circle ? this.#turn(still, passed) : spins ? this.#spin(still, passed) : this.#slide(still, passed);
 
         const [wide, high] = [this.element.offsetWidth, this.element.offsetHeight];
         this.#pen.clearRect(0, 0, wide, high);

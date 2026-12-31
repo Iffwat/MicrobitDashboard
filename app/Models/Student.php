@@ -52,10 +52,10 @@ class Student extends Model
     public const OWN_LETTERS = 'ACDEFGHIJKMNOQUVWXYZ';
 
     /** The pictures a card of an own value can have. The same list is in public/js/looks.js. */
-    public const LOOKS = ['soil', 'water', 'temperature', 'humidity', 'distance', 'infrared', 'lines', 'road', 'motion', 'smoke', 'rain', 'light', 'heart', 'compass', 'counter', 'plain'];
+    public const LOOKS = ['soil', 'water', 'temperature', 'humidity', 'distance', 'infrared', 'lines', 'road', 'motion', 'smoke', 'rain', 'light', 'heart', 'compass', 'servo', 'spin', 'counter', 'plain'];
 
     /** The unit of a look, as in public/js/looks.js. */
-    private const LOOK_UNITS = ['temperature' => '°C', 'humidity' => '%', 'distance' => 'cm', 'heart' => 'bpm', 'compass' => '°'];
+    private const LOOK_UNITS = ['temperature' => '°C', 'humidity' => '%', 'distance' => 'cm', 'heart' => 'bpm', 'compass' => '°', 'servo' => '°', 'spin' => '%'];
 
     /** The unit of the names that the MakeCode extension gives to the sensors in its list. */
     private const NAME_UNITS = ['Air temperature' => '°C', 'Air humidity' => '%', 'Distance' => 'cm', 'Heart rate' => 'bpm', 'Compass' => '°'];
@@ -95,12 +95,22 @@ class Student extends Model
         $titles = [];
         foreach ($this->own_sensors ?? [] as $letter => $label) {
             $chosen = $this->own_looks[$letter] ?? [];
-            $unit = $chosen['unit'] ?? (isset($chosen['look']) ? self::LOOK_UNITS[$chosen['look']] ?? null : self::NAME_UNITS[$label] ?? null);
+            $unit = $chosen['unit'] ?? (isset($chosen['look']) ? self::LOOK_UNITS[$chosen['look']] ?? null : self::NAME_UNITS[$label] ?? $this->servoUnit($label));
             $unit = $this->hasFiveOutputs($letter) ? 'OUT1 to OUT5' : $unit;
             $titles[$letter] = $unit ? "{$label} ({$unit})" : $label;
         }
 
         return $titles;
+    }
+
+    /** The extension names a servo after its pin: "Servo P1" has an angle and "Spin servo P2" a speed. */
+    private function servoUnit(string $label): ?string
+    {
+        return match (preg_match('/^(Spin s|S)ervo P\d{1,2}$/', $label, $found) ? $found[1] : null) {
+            'S' => '°',
+            'Spin s' => '%',
+            default => null,
+        };
     }
 
     /** Five line sensors arrive in one number: OUT1 is worth 16 and OUT5 is worth 1. */

@@ -69,6 +69,14 @@ class OwnLookTest extends TestCase
         $this->assertStringContainsString('"0 0 1 0 0"', $this->get('/readings.csv')->streamedContent());
     }
 
+    public function test_the_csv_file_tells_an_angle_from_a_speed(): void
+    {
+        $this->student->update(['own_sensors' => ['A' => 'Servo P1', 'C' => 'Spin servo P16', 'D' => 'My servo P1']]);
+        Reading::query()->insert(['student_id' => $this->student->id, 'slot' => 1, 'taken_at' => now(), 'data' => '{"A":90,"C":-50,"D":1}']);
+
+        $this->assertStringContainsString('"Servo P1 (°)","Spin servo P16 (%)","My servo P1"', $this->get('/readings.csv')->streamedContent());
+    }
+
     public function test_a_request_reaches_the_admin_and_stays_after_the_workshop(): void
     {
         $sensor = ['student' => $this->student->id, 'name' => 'pH <b>probe</b>', 'measures' => 'How sour water is', 'idea' => ''];

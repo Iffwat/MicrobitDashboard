@@ -5,6 +5,7 @@
 // auto:   the top of the scale before calibration; the next one is used when a value passes it
 // unit:   what the numbers of this sensor are counted in
 // circle: a direction, so 359 is next to 0
+// spins:  a speed, so the picture keeps turning while the number stays the same
 // calm:   nothing moves, so it is drawn only when the value changes
 // line:   five outputs in one number, see line.js
 
@@ -29,6 +30,8 @@ export const LOOKS = {
     light: { label: 'Light', words: ['Dark', 'Medium', 'Bright'], auto: ANALOG },
     heart: { label: 'Heartbeat', words: null, unit: 'bpm' },
     compass: { label: 'Compass', words: null, unit: '°', circle: true, calm: true },
+    servo: { label: 'Servo', words: null, unit: '°', auto: [180], calm: true },
+    spin: { label: 'Spinning servo', words: null, unit: '%', spins: true, calm: true },
     counter: { label: 'Counter', words: null, calm: true },
     plain: { label: 'Number only', words: null, calm: true },
 };
@@ -38,6 +41,7 @@ export const LOOKS = {
 // forgives a small mistake. The second list must be the whole word, because it is short or hides in
 // other words: "rain" in "train", "nadi" in "Nadia", "ultra" in "Ultraman".
 const NAMES = [
+    ['servo', [], ['servo', 'servos', 'servomotor']],          // what moves, even next to a sensor word: "water gate servo"
     // Not a sensor picture, even next to a sensor word: "water pump", "tank game", "air pressure".
     ['plain', [], ['pump', 'pam', 'game', 'pressure', 'tekanan', 'sound', 'bunyi', 'traffic', 'emotion', 'tempat', 'tempoh', 'tempo', 'template', 'attempt']],
     ['compass', ['compass', 'kompas'], ['heading', 'bearing', 'arah']],
@@ -61,6 +65,7 @@ const NAMES = [
 
 export function guessLook(name) {
     if (name.trim().toLowerCase() === 'line sensors') return 'lines';       // the name that the block with five pins gives
+    if (/^spin servo\b/i.test(name.trim())) return 'spin';                    // and the block for a 360 degree servo
     const parts = name.toLowerCase().replace(/\d+/g, ' ').split(/[^\p{L}]+/u).filter(Boolean);
     for (const [look, inside, whole] of NAMES) {
         if (parts.some((part) => whole.includes(part) || inside.some((word) => part.includes(word) || nearly(part, word)))) return look;
@@ -101,9 +106,16 @@ export function directionOf(degrees) {
     return DIRECTIONS[((Math.round(degrees / 45) % 8) + 8) % 8];
 }
 
+// Seen from above, with the wheel on top of the servo.
+export function turningOf(speed) {
+    return speed === 0 ? 'Stopped' : speed > 0 ? 'Turning left' : 'Turning right';
+}
+
 export function wordOf(look, share, value, ends) {
     if (LOOKS[look].line) return wordOfLine(seen(value, ends));
     if (look === 'compass') return directionOf(value);
+    if (look === 'servo') return { 0: 'At the start', 90: 'In the middle', 180: 'At the end' }[value] ?? '';
+    if (look === 'spin') return turningOf(value);
     if (look === 'heart') return value > 0 ? 'Beats a minute' : 'No heartbeat found';
     const words = LOOKS[look].words;
     if (!words) return '';

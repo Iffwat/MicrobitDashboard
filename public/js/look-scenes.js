@@ -21,6 +21,28 @@ const block = (g, x, y, w, h, r, colour) => {
 const spread = (i) => (i * 0.618034) % 1;
 const mix = (a, b, share) => `rgb(${a.map((n, i) => Math.round(n + (b[i] - n) * share)).join(' ')})`;
 
+// The box of a servo from above, with the shaft at 0, 0, and the white arm on top of it.
+const servoBody = (g) => {
+    block(g, -46, -11, 76, 22, 4, '#1d4fb8');
+    block(g, -36, -17, 56, 34, 5, '#2f6be0');
+    for (const x of [-41, 25]) circle(g, x, 0, 2.6, WELL);
+    circle(g, 0, 0, 15, '#2459c4');
+};
+const horn = (g, length) => {
+    g.fillStyle = PRINT;
+    g.beginPath();
+    g.moveTo(0, -9);
+    g.lineTo(length - 5, -4.5);
+    g.arc(length - 5, 0, 4.5, -Math.PI / 2, Math.PI / 2);
+    g.lineTo(0, 9);
+    g.arc(0, 0, 9, Math.PI / 2, Math.PI * 1.5);
+    g.fill();
+    g.shadowColor = 'transparent';
+    for (let x = 16; x < length; x += 8) circle(g, x, 0, 1.6, '#8fa6ee');
+    circle(g, 0, 0, 4, GOLD);
+    circle(g, 0, 0, 1.6, '#7d5514');
+};
+
 export const SCENES = {
     water(g, w, h, share, time) {
         const top = h - share * (h - 8);
@@ -341,7 +363,6 @@ export const SCENES = {
         g.restore();
     },
 
-    // Counts on 25 lights like the ones on the micro:bit, and then starts again in gold.
     // The dial turns under a fixed gold mark, which is the top edge of the micro:bit. The needle
     // is fixed to the dial, so its red end shows where north is. A share of 1 is a full turn.
     compass(g, w, h, share) {
@@ -431,6 +452,84 @@ export const SCENES = {
         g.restore();
     },
 
+    // A small servo seen from above. 0 is on the right and it turns to the left, as most servos do.
+    servo(g, w, h, share) {
+        const r = 56;
+        const angle = -share * Math.PI;
+        g.save();
+        g.translate(w - r - 18, h - FOOT - 38);
+        servoBody(g);
+        g.lineCap = 'round';
+        g.lineWidth = 6;
+        for (const [to, colour] of [[-Math.PI, OFF], [angle, GOLD]]) {
+            g.strokeStyle = colour;
+            g.beginPath();
+            g.arc(0, 0, r - 3, 0, to, true);
+            if (to) g.stroke();
+        }
+        for (let i = 0; i <= 6; i++) {
+            g.save();
+            g.rotate(-i * Math.PI / 6);
+            g.fillStyle = i % 3 ? '#8fa6ee' : PRINT;
+            g.fillRect(r - (i % 3 ? 14 : 17), -1, i % 3 ? 5 : 8, 2);
+            g.restore();
+        }
+        g.rotate(angle);
+        g.shadowColor = 'rgba(0, 0, 0, .5)';
+        g.shadowBlur = 5;
+        horn(g, 44);
+        g.restore();
+    },
+
+    // Here `share` is how far the wheel has turned, in turns, and `value` its speed.
+    spin(g, w, h, share, time, value) {
+        const r = 40;
+        g.save();
+        g.translate(w - r - 32, (h - FOOT) / 2 + 6);
+        if (value) {
+            const side = Math.sign(value);      // 1 turns to the left, against the clock
+            g.save();
+            g.scale(side, 1);
+            g.strokeStyle = g.fillStyle = GOLD;
+            g.globalAlpha = 0.35 + 0.65 * Math.min(1, Math.abs(value) / 100);
+            g.lineWidth = 4;
+            g.lineCap = 'round';
+            for (const turn of [0, Math.PI]) {
+                g.save();
+                g.rotate(turn);
+                g.beginPath();
+                g.arc(0, 0, r + 13, -0.35, -1.5, true);
+                g.stroke();
+                g.rotate(-1.5);
+                g.beginPath();
+                g.moveTo(r + 13, -12);
+                g.lineTo(r + 5, 1);
+                g.lineTo(r + 21, 1);
+                g.fill();
+                g.restore();
+            }
+            g.restore();
+        }
+        g.rotate(-share * Math.PI * 2);
+        circle(g, 0, 0, r, '#0a0f22');
+        g.strokeStyle = '#3a466f';
+        g.lineWidth = 4;
+        g.setLineDash([5, 5.47]);           // 24 blocks of rubber around the wheel
+        g.beginPath();
+        g.arc(0, 0, r - 2, 0, 7);
+        g.stroke();
+        g.setLineDash([]);
+        circle(g, 0, 0, r - 10, PRINT);
+        for (let i = 0; i < 5; i++) {
+            const turn = i * Math.PI * 0.4;
+            circle(g, Math.cos(turn) * 18, Math.sin(turn) * 18, 6.5, i ? COPPER : RED);
+        }
+        circle(g, 0, 0, 6, GOLD);
+        circle(g, 0, 0, 2.2, '#7d5514');
+        g.restore();
+    },
+
+    // Counts on 25 lights like the ones on the micro:bit, and then starts again in gold.
     counter(g, w, h, share, time, value) {
         const count = Math.max(0, Math.floor(value));
         const lit = count === 0 ? 0 : ((count - 1) % 25) + 1;

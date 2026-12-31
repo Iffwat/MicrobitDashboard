@@ -144,6 +144,7 @@
                 <li>For a DHT11 or DHT22, drag <b>show DHT11 at pin P0 on dashboard</b> into <b>on start</b>. It shows the air temperature and the humidity, and needs no other extension.</li>
                 <li>For the compass, drag <b>show compass on dashboard</b> into <b>on start</b>. The first time, tilt your micro:bit until all its lights are on.</li>
                 <li>For a line sensor with five outputs, drag <b>show line sensors on dashboard</b> into <b>on start</b> and choose the pins of OUT1 to OUT5.</li>
+                <li>To move a servo and show it, use <b>turn servo at P1 to 90° and show on dashboard</b>. For a 360° servo, use the block that starts with <b>spin servo</b>. Give the servo its own 5 V power and connect the GND wires.</li>
                 <li>Is your sensor not in the list, or do you have two of the same? Use the block with a name, such as <b>Tank 1</b>. You can change the picture on the card.</li>
                 <li>Download the program to your micro:bit. It scrolls its name, such as <b>vopet</b>. Then click <b>Connect micro:bit</b> on this page and choose that name.</li>
             </ol>

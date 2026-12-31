@@ -60,3 +60,11 @@ test('the chart shows where the line was, and nothing while it was lost', () => 
     assert.deepEqual(places({ A: { look: 'road', low: 1, high: 0 } }), [-0.5, 0, 0, 0.5]);
     assert.equal(allSensors({ A: 'Line sensors' })['own-A'].say(2), 'line far left');
 });
+
+test('servos have a fixed scale, unless a value does not fit on it', () => {
+    const at = (value) => [{ t: 0, data: { A: value, C: value } }];
+    const { 'own-A': servo, 'own-C': spin } = allSensors({ A: 'Servo P1', C: 'Spin servo P2' }, {}, at(45));
+    assert.deepEqual([servo.min, servo.max, servo.unit], [0, 180, '°']);
+    assert.deepEqual([60, 0, -100].map(spin.say), ['turning left at 60%', 'stopped', 'turning right at 100%']);
+    assert.equal(allSensors({ A: 'Servo P1' }, {}, at(270))['own-A'].max, undefined);
+});

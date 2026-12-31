@@ -11,7 +11,9 @@ test('reads names and decimals', () => {
 
 test('a change between two readings', () => {
     assert.deepEqual(parseLine('U4\r'), { live: { U: 4 } });
+    assert.deepEqual(parseLine('M-50'), { live: { M: -50 } });
     assert.equal(parseLine('U'), null);
+    assert.equal(parseLine('M-'), null);
 });
 
 test('a new program on the board does not mix up two names', () => {
@@ -25,6 +27,12 @@ test('a new program on the board does not mix up two names', () => {
     own.learn('X', 'soil');
     assert.deepEqual(own.translate({ X: 41 }), { A: 41 });
     assert.deepEqual(own.names, { A: 'Soil', C: 'Steps' });
+});
+
+test('a servo of the board does not mix up with a letter of the student', () => {
+    const own = new OwnSensors({ A: 'Soil', M: 'Steps' });
+    assert.equal(own.learn('M', 'Servo P1').letter, 'C');
+    assert.deepEqual(own.translate({ T: 28, M: 90 }), { T: 28, C: 90 });
 });
 
 test('names are cleaned, and there is a limit', () => {

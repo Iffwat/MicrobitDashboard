@@ -11,8 +11,8 @@ export function parseLine(line) {
     if (/^v\d+$/.test(text)) return { version: Number(text.slice(1)) };
     const name = /^([A-Z])=(.+)$/.exec(text);
     if (name) return { name: { letter: name[1], label: name[2] } };
-    // "U4" is a change that cannot wait for the next reading. It is shown, but not saved.
-    const live = /^([A-Z])(\d+)$/.exec(text);
+    // "U4" or "M-50" is a change that cannot wait for the next reading. It is shown, but not saved.
+    const live = /^([A-Z])(-?\d+)$/.exec(text);
     if (live) return { live: { [live[1]]: Number(live[2]) } };
     if (!/^\d+(,[A-Z]-?\d+(\.\d+)?)+$/.test(text)) return null;
 

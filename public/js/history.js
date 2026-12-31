@@ -2,7 +2,7 @@
 // A reading from the server is { t, data }: t is the time it was taken, in milliseconds.
 
 import { positionOf, seen, wordOfPosition } from './line.js';
-import { LOOKS, afterNumber, amountOf, directionOf, guessLook, measureOf } from './looks.js';
+import { LOOKS, afterNumber, amountOf, directionOf, guessLook, measureOf, turningOf } from './looks.js';
 import { SLOT_MS } from './recorder.js';
 import { shortWay } from './swing.js';
 
@@ -19,7 +19,9 @@ export const SENSORS = {
 export function allSensors(names, looks = {}, readings = []) {
     const own = Object.entries(names).map(([letter, label]) => {
         const look = looks[letter]?.look ?? guessLook(label);
-        const measure = measureOf(look, looks[letter], summary(readings, letter)?.highest);
+        const seenSoFar = summary(readings, letter);
+        const measure = measureOf(look, looks[letter], seenSoFar?.highest);
+        const within = (min, max) => !seenSoFar || (seenSoFar.lowest >= min && seenSoFar.highest <= max);
         return [`own-${letter}`, {
             label, unit: afterNumber(measure.unit), own: true, lines: [{ letter, label }],
             // `ticks` are words on the scale, and `say` tells one value in words.
@@ -35,6 +37,11 @@ export function allSensors(names, looks = {}, readings = []) {
                     const place = positionOf(seen(value, looks[letter]));
                     return place === null ? null : 0 - place;
                 },
+            } : {}),
+            ...(look === 'servo' && within(0, 180) ? { min: 0, max: 180, ticks: [0, 45, 90, 135, 180].map((value) => [value, `${value}°`]) } : {}),
+            ...(LOOKS[look].spins && within(-100, 100) ? {
+                min: -105, max: 105, say: (value) => (value ? `${turningOf(value).toLowerCase()} at ${Math.abs(value)}%` : 'stopped'),
+                ticks: [[100, 'Left 100%'], [50, '50%'], [0, 'Stopped'], [-50, '50%'], [-100, 'Right 100%']],
             } : {}),
             ...(measure.percent ? { min: 0, max: 100, turn: (value) => amountOf(value, measure, looks[letter]) } : {}),
         }];

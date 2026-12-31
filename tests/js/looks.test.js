@@ -18,8 +18,10 @@ const GUESSES = {
     light: ['Light', 'LDR', 'Cahaya'],
     heart: ['Heart rate', 'BPM', 'Nadi'],
     compass: ['Compass', 'Kompas', 'compas', 'Heading', 'Arah'],
+    servo: ['Servo P1', 'Servo', 'servo 2', 'Water gate servo'],
+    spin: ['Spin servo P2', 'Spin servo P16'],
     counter: ['Steps', 'Langkah', 'Lap count'],
-    plain: ['My robot eye', 'abc', 'Right wheel', 'Speed', 'Fan', 'Chair', '42', 'Ali', 'Nadia', 'Train', 'battery level', 'sound level', 'level 2', 'Water pump', 'Tank game', 'Tempat 1', 'Air pressure'],
+    plain: ['My robot eye', 'abc', 'Right wheel', 'Speed', 'Fan', 'Chair', '42', 'Ali', 'Nadia', 'Train', 'battery level', 'sound level', 'level 2', 'Water pump', 'Tank game', 'Tempat 1', 'Air pressure', 'Reservoir'],
 };
 
 test('names in English and Malay, with small mistakes', () => {
@@ -88,4 +90,11 @@ test('a sensor on a pin becomes a percentage when both ends are set', () => {
 test('a direction has a name', () => {
     assert.deepEqual([0, 22, 23, 90, 225, 337, 338, 359, 360].map(directionOf), ['North', 'North', 'North-east', 'East', 'South-west', 'North-west', 'North', 'North', 'North']);
     assert.equal(measureOf('compass').unit, '°');
+});
+
+test('a servo has an angle, and one that spins has a speed', () => {
+    assert.deepEqual([0, 45, 90, 180].map((angle) => wordOf('servo', 0, angle)), ['At the start', '', 'In the middle', 'At the end']);
+    assert.deepEqual([-60, 0, 60].map((speed) => wordOf('spin', 0, speed)), ['Turning right', 'Stopped', 'Turning left']);
+    assert.equal(shareOf(45, scaleOf('servo', {}, 45)), 0.25);
+    assert.deepEqual([measureOf('servo'), measureOf('spin')], [{ unit: '°', percent: false }, { unit: '%', percent: false }]);
 });
