@@ -35,6 +35,7 @@ body {
     font: 400 16px/1.5 var(--text);
 }
 
+html, body { overflow-x: clip; }        /* fire and ice reach a little outside their card */
 h1, h2, h3, p { margin: 0; }
 h1, h2 { font-family: var(--display); font-weight: 600; text-wrap: balance; }
 h1 { font-size: 36px; line-height: 1.15; }
