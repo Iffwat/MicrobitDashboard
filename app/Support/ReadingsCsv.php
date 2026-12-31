@@ -71,7 +71,7 @@ class ReadingsCsv
     }
 
     /**
-     * The students' own values, one column for each name. Two students who both send "Soil"
+     * The students' own values, one column for each name and unit. Two students who both send "Soil"
      * share a column, whichever letter each of them uses.
      *
      * @param  Collection<int, Student>  $students
@@ -79,13 +79,13 @@ class ReadingsCsv
      */
     private static function ownNames(Collection $students): array
     {
-        return $students->flatMap(fn (Student $student) => array_values($student->own_sensors ?? []))
+        return $students->flatMap(fn (Student $student) => array_values($student->ownTitles()))
             ->unique(fn (string $name) => Str::lower($name))->values()->all();
     }
 
     private static function letterOf(Student $student, string $name): ?string
     {
-        foreach ($student->own_sensors ?? [] as $letter => $label) {
+        foreach ($student->ownTitles() as $letter => $label) {
             if (Str::lower($label) === Str::lower($name)) {
                 return $letter;
             }

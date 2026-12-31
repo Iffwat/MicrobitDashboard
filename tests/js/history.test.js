@@ -1,7 +1,7 @@
 // Run with: node --test --test-force-exit tests/js/reading.test.js tests/js/recorder.test.js tests/js/history.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { breaks, linePoints, pressPoints, summary, timeTicks } from '../../public/js/history.js';
+import { breaks, linePoints, pressPoints, summary, timeTicks, allSensors, inUnits } from '../../public/js/history.js';
 
 const at = (seconds, data) => ({ t: seconds * 1000, data });
 
@@ -37,4 +37,11 @@ test('sums up a sensor', () => {
 test('time labels fall on round times', () => {
     const minute = 60000;
     assert.deepEqual(timeTicks(3 * minute, 63 * minute).map((t) => t / minute), [10, 20, 30, 40, 50, 60]);
+});
+
+test('the chart uses the units of the cards', () => {
+    const readings = [{ t: 1, data: { T: 28, A: 512, C: 60 } }, { t: 2, data: { T: 28, C: 61 } }];
+    const sensors = allSensors({ A: 'Water level', C: 'Distance' }, { A: { look: null, low: 0, high: 1024 } }, readings);
+    assert.deepEqual([sensors['own-A'].unit, sensors['own-A'].max, sensors['own-C'].unit, sensors['own-C'].max], ['%', 100, ' cm', undefined]);
+    assert.deepEqual(inUnits(readings, sensors).map(({ data }) => data), [{ T: 28, A: 50, C: 60 }, { T: 28, C: 61 }]);
 });

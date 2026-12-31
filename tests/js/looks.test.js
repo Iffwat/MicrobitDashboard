@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LOOKS, guessLook, scaleOf, shareOf, wordOf } from '../../public/js/looks.js';
+import { LOOKS, afterNumber, amountOf, cleanUnit, guessLook, measureOf, scaleOf, shareOf, wordOf } from '../../public/js/looks.js';
 import { SCENES } from '../../public/js/look-scenes.js';
 
 const GUESSES = {
@@ -60,4 +60,25 @@ test('words for the value', () => {
     assert.equal(wordOf('soil', 0.9), 'Wet');
     assert.equal(wordOf('infrared', 1), 'Detected');
     assert.equal(wordOf('counter', 0.4, 12), '');
+});
+
+test('each kind of sensor has its unit', () => {
+    const unit = (name, choice, largest) => measureOf(guessLook(name), choice, largest).unit;
+    assert.deepEqual(['Air temperature', 'Air humidity', 'Distance', 'Heart rate', 'Motion', 'Counter', 'Water level'].map((name) => unit(name)), ['°C', '%', 'cm', 'bpm', '', '', '']);
+    assert.equal(unit('Air humidity', {}, 700), '', 'a raw number is not a percentage');
+    assert.equal(unit('Distance', { unit: 'inch' }), 'inch');
+    assert.deepEqual(['°C', '%', '°', ''].map(afterNumber), [' °C', '%', '°', '']);
+    assert.equal(cleanUnit('  <m³/s> '), 'm³/s');
+    assert.equal(cleanUnit(' '), null);
+});
+
+test('a sensor on a pin becomes a percentage when both ends are set', () => {
+    const ends = { low: 100, high: 500 };
+    assert.deepEqual(measureOf('water', ends), { unit: '%', percent: true });
+    assert.equal(amountOf(300, measureOf('water', ends), ends), 50);
+    assert.equal(amountOf(900, measureOf('water', ends), ends), 100);
+    assert.equal(measureOf('water', { low: 100 }).percent, false);
+    assert.equal(measureOf('water', { low: 100, high: 100 }).percent, false);
+    assert.deepEqual(measureOf('water', { ...ends, unit: 'cm' }), { unit: 'cm', percent: false });
+    assert.equal(amountOf(300, measureOf('temperature', ends), ends), 300);
 });

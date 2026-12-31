@@ -1,7 +1,7 @@
 // The window where a student chooses the look of a card, and tells the page which numbers mean
 // empty and full (or dry and wet, near and far). It also holds the form to ask for a new sensor.
 
-import { LOOKS, guessLook } from './looks.js';
+import { LOOKS, cleanUnit, guessLook, measureOf } from './looks.js';
 import { SCENES } from './look-scenes.js';
 
 const $ = (id) => document.getElementById(id);
@@ -29,12 +29,17 @@ export class LookDialog {
         for (const button of document.querySelectorAll('[data-ask-sensor]')) button.addEventListener('click', () => this.#ask());
         $('request-form').addEventListener('submit', (event) => this.#send(event, request));
         for (const button of document.querySelectorAll('[data-close]')) button.addEventListener('click', () => button.closest('dialog').close());
-        this.#box.addEventListener('close', () => { this.#card = null; });
+        $('look-unit').addEventListener('change', () => this.#saveUnit());
+        this.#box.addEventListener('close', () => {
+            this.#saveUnit();
+            this.#card = null;
+        });
     }
 
     open(card) {
         this.#card = card;
         $('look-title').textContent = `How should "${card.label}" look?`;
+        $('look-unit').value = card.choice.unit ?? '';
         this.refresh();
         this.#box.showModal();
         $('look-list').querySelector(':checked').focus();
@@ -54,6 +59,13 @@ export class LookDialog {
             ? guessLook(card.label) === 'plain' ? 'The page does not know this name, so it shows only the number. Choose a picture that fits your sensor.' : 'The page guessed this from the name. Choose another one if it is wrong.'
             : 'You chose this one.';
 
+        const automatic = measureOf(look, { ...card.choice, unit: null }, card.largest).unit;
+        const help = automatic ? `Leave it empty to use ${automatic}.`
+            : LOOKS[look].words?.length === 3 ? 'Set both ends below, and the card shows a percentage. Or type a unit, such as lux.'
+                : 'Type a unit if your number has one, such as km/h.';
+        if ($('look-unit-help').textContent !== help) $('look-unit-help').textContent = help;
+        $('look-unit').placeholder = automatic;
+
         $('ends').hidden = !HAS_ENDS(look);
         if (!HAS_ENDS(look)) return;
         const words = LOOKS[look].words;
@@ -71,6 +83,12 @@ export class LookDialog {
             : set[0] || set[1] ? `${set[0] ? choice.low : choice.high} means ${set[0] ? low : high}. Now set the other end.`
                 : `Not set yet, so the page uses ${card.scale.low} to ${card.scale.high}.`;
         if ($('ends-state').textContent !== state) $('ends-state').textContent = state;     // a screen reader reads each change
+    }
+
+    #saveUnit() {
+        const unit = cleanUnit($('look-unit').value);
+        $('look-unit').value = unit ?? '';
+        if (this.#card && unit !== this.#card.choice.unit) this.#change({ unit });
     }
 
     #change(change) {

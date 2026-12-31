@@ -25,10 +25,10 @@ class OwnLookTest extends TestCase
 
     public function test_the_look_and_the_two_ends_are_remembered(): void
     {
-        $this->putJson('/own-looks', ['student' => $this->student->id, 'letter' => 'A', 'label' => 'Tank', 'look' => 'water', 'low' => 610, 'high' => 3.5])->assertNoContent();
+        $this->putJson('/own-looks', ['student' => $this->student->id, 'letter' => 'A', 'label' => 'Tank', 'look' => 'water', 'low' => 610, 'high' => 3.5, 'unit' => 'm³/s'])->assertNoContent();
         $this->putJson('/own-looks', ['student' => $this->student->id, 'letter' => 'C', 'label' => 'Soil', 'look' => null, 'low' => null, 'high' => null])->assertNoContent();
 
-        $this->assertEquals(['look' => 'water', 'low' => 610, 'high' => 3.5], $this->student->fresh()->own_looks['A']);
+        $this->assertEquals(['look' => 'water', 'low' => 610, 'high' => 3.5, 'unit' => 'm³/s'], $this->student->fresh()->own_looks['A']);
         $this->assertArrayHasKey('C', $this->student->fresh()->own_looks);
         $this->get('/student')->assertSee('&quot;look&quot;:&quot;water&quot;', false);
     }
@@ -39,9 +39,22 @@ class OwnLookTest extends TestCase
         $this->putJson('/own-looks', [...$good, 'look' => 'dragon'])->assertUnprocessable();
         $this->putJson('/own-looks', [...$good, 'letter' => 'T'])->assertUnprocessable();
         $this->putJson('/own-looks', [...$good, 'low' => 'x'])->assertUnprocessable();
+        $this->putJson('/own-looks', [...$good, 'unit' => '<b>'])->assertUnprocessable();
+        $this->putJson('/own-looks', [...$good, 'unit' => 'kilometres'])->assertUnprocessable();
         $this->putJson('/own-looks', [...$good, 'student' => Student::factory()->create()->id])->assertUnauthorized();
 
         $this->assertNull($this->student->fresh()->own_looks);
+    }
+
+    public function test_the_csv_file_names_the_units(): void
+    {
+        $this->student->update([
+            'own_sensors' => ['A' => 'Distance', 'C' => 'Soil', 'D' => 'Speed', 'E' => 'Heart rate', 'F' => 'Bilik'],
+            'own_looks' => ['C' => ['look' => null, 'low' => 0, 'high' => 900], 'D' => ['look' => null, 'unit' => 'km/h'], 'E' => ['look' => 'plain'], 'F' => ['look' => 'temperature']],
+        ]);
+
+        $this->assertStringContainsString('"Distance (cm)",Soil,"Speed (km/h)","Heart rate","Bilik (°C)"', $this->get('/readings.csv')->streamedContent());
+        $this->assertSame(900, $this->getJson('/readings')->json('looks.C.high'));
     }
 
     public function test_a_request_reaches_the_admin_and_stays_after_the_workshop(): void

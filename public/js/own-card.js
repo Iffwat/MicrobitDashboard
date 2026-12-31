@@ -1,7 +1,7 @@
 // The card of a value the student named: its number, a picture that follows it, and the button
 // to choose another picture.
 
-import { LOOKS, guessLook, scaleOf, shareOf, wordOf } from './looks.js';
+import { LOOKS, amountOf, guessLook, measureOf, scaleOf, shareOf, wordOf } from './looks.js';
 import { SCENES } from './look-scenes.js';
 
 const FRAME_MS = 32;        // 30 pictures a second are enough here
@@ -18,7 +18,7 @@ export class OwnCard {
     letter;
     label;
     value = null;
-    #choice;                    // { look, low, high }, each null until the student sets it
+    #choice;                    // { look, low, high, unit }, each null until the student sets it
     #number = make('div', 'value', '--');
     #word = make('span', 'look-word');
     #button = make('button', 'look-button');
@@ -35,7 +35,7 @@ export class OwnCard {
     constructor({ letter, label, choice, onChange }) {
         this.letter = letter;
         this.label = label;
-        this.#choice = { look: null, low: null, high: null, ...choice };
+        this.#choice = { look: null, low: null, high: null, unit: null, ...choice };
         this.element.dataset.own = letter;
         this.#canvas.setAttribute('aria-hidden', 'true');
         this.#button.type = 'button';
@@ -73,6 +73,19 @@ export class OwnCard {
         return scaleOf(this.look, this.#choice, this.#largest);
     }
 
+    get largest() {
+        return this.#largest;
+    }
+
+    get measure() {
+        return measureOf(this.look, this.#choice, this.#largest);
+    }
+
+    // What the card says: the number in its unit.
+    get amount() {
+        return amountOf(this.value, this.measure, this.#choice);
+    }
+
     choose(change) {
         Object.assign(this.#choice, change);
         this.#dress();
@@ -80,7 +93,6 @@ export class OwnCard {
 
     show(value) {
         this.value = value;
-        this.#number.dataset.size = String(value).length > 6 ? 'small' : String(value).length > 4 ? 'medium' : 'normal';
         this.#largest = Math.max(this.#largest, value);
         this.#live = true;
         this.#dress();
@@ -93,6 +105,8 @@ export class OwnCard {
 
     #dress() {
         this.element.dataset.look = this.look;
+        const length = String(this.amount).length + Math.max(0, this.measure.unit.length - 3) / 2;
+        this.#number.dataset.size = length > 6 ? 'small' : length > 4 ? 'medium' : 'normal';
         // Until the page knows what empty and full mean, the button asks for it.
         const ready = !LOOKS[this.look].words || (this.#choice.low !== null && this.#choice.high !== null);
         const text = ready ? 'Change look' : 'Set up';

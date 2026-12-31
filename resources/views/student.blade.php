@@ -127,7 +127,7 @@
 
         <section id="download">
             <h2>Download</h2>
-            <p class="note">All your readings in a CSV file that opens in Excel. They are deleted after {{ $lastDay->format('j F') }}.</p>
+            <p class="note">All your readings in a CSV file that opens in Excel. It has the numbers just as your sensors gave them, not the percentages on the cards. They are deleted after {{ $lastDay->format('j F') }}.</p>
             <p id="csv-empty" class="note" @if ($savedCount) hidden @endif>There is nothing to download yet.</p>
             <p><a class="button" id="csv" href="{{ route('readings.csv') }}" download @if (! $savedCount) hidden @endif>Download CSV</a></p>
         </section>
@@ -161,6 +161,11 @@
         <h2 id="look-title">How should it look?</h2>
         <p id="look-guess"></p>
         <div class="look-list" id="look-list" role="radiogroup" aria-labelledby="look-title"></div>
+        <div class="unit">
+            <label for="look-unit">Unit</label>
+            <input id="look-unit" maxlength="8" autocomplete="off" aria-describedby="look-unit-help">
+            <p id="look-unit-help"></p>
+        </div>
         <section class="ends" id="ends">
             <h3>Teach the page your sensor</h3>
             <p><span id="ends-now"></span> Put the sensor in each place, then press the button that fits.</p>

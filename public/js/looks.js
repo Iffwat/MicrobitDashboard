@@ -3,6 +3,7 @@
 //
 // words:  low, middle and high (two words when it is only yes or no)
 // auto:   the top of the scale before calibration; the next one is used when a value passes it
+// unit:   what the numbers of this sensor are counted in
 // calm:   nothing moves, so it is drawn only when the value changes
 
 // Most of these are read from a pin, 0 to 1023. A dry sensor often gives less than 100, so the
@@ -12,15 +13,15 @@ const ANALOG = [1023];
 export const LOOKS = {
     soil: { label: 'Plant', words: ['Dry', 'Moist', 'Wet'], auto: ANALOG },
     water: { label: 'Water', words: ['Empty', 'Half full', 'Full'], auto: ANALOG },
-    temperature: { label: 'Thermometer', words: ['Cold', 'Warm', 'Hot'], auto: [50, 100], calm: true },
-    humidity: { label: 'Humidity', words: ['Dry air', 'Normal', 'Humid'], auto: [100, 1023] },
-    distance: { label: 'Distance', words: ['Near', 'Medium', 'Far'], auto: [100, 400] },
+    temperature: { label: 'Thermometer', words: ['Cold', 'Warm', 'Hot'], unit: '°C', auto: [50, 100], calm: true },
+    humidity: { label: 'Humidity', words: ['Dry air', 'Normal', 'Humid'], unit: '%', auto: [100, 1023] },
+    distance: { label: 'Distance', words: ['Near', 'Medium', 'Far'], unit: 'cm', auto: [100, 400] },
     infrared: { label: 'Infrared', words: ['Clear', 'Detected'], auto: [1, 1023] },
     motion: { label: 'Motion', words: ['No movement', 'Movement'], auto: [1, 1023] },
     smoke: { label: 'Smoke, gas', words: ['Clean air', 'Some smoke', 'Smoky'], auto: ANALOG },
     rain: { label: 'Rain', words: ['No rain', 'Light rain', 'Heavy rain'], auto: ANALOG },
     light: { label: 'Light', words: ['Dark', 'Medium', 'Bright'], auto: ANALOG },
-    heart: { label: 'Heartbeat', words: null },
+    heart: { label: 'Heartbeat', words: null, unit: 'bpm' },
     counter: { label: 'Counter', words: null, calm: true },
     plain: { label: 'Number only', words: null, calm: true },
 };
@@ -91,4 +92,29 @@ export function wordOf(look, share, value) {
     if (!words) return '';
     if (words.length === 2) return words[share >= 0.5 ? 1 : 0];
     return words[share < 0.25 ? 0 : share > 0.75 ? 2 : 1];
+}
+
+// The unit of a card, and whether its number is turned into a percentage. A sensor on a pin gives
+// 0 to 1023, which has no unit. Once the student has set both ends, the page can show how full or
+// how wet it is. A unit the student typed always wins, and then the number stays as it is.
+export function measureOf(look, { low = null, high = null, unit = null } = {}, largest = 0) {
+    const pin = LOOKS[look].auto === ANALOG || (look === 'humidity' && largest > 100);
+    if (unit && !(pin && unit === '%')) return { unit, percent: false };
+    if (!pin) return { unit: LOOKS[look].unit ?? '', percent: false };
+    const percent = low !== null && high !== null && low !== high;
+    return { unit: percent ? '%' : '', percent };
+}
+
+export function amountOf(value, measure, ends) {
+    return measure.percent ? Math.round(shareOf(value, ends) * 100) : value;
+}
+
+// "28 °C" and "60 cm" have a space, "60%" and "45°" do not.
+export function afterNumber(unit) {
+    return ['', '%', '°'].includes(unit) ? unit : ` ${unit}`;
+}
+
+// The server accepts the same characters.
+export function cleanUnit(text) {
+    return text.replace(/[^\p{L}\p{M}\p{N} %°/·^.-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 8).trim() || null;
 }

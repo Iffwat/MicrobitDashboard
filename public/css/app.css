@@ -135,6 +135,7 @@ main > section { display: flex; flex-direction: column; gap: 18px; scroll-margin
 #card-L[data-words="dark"] .bar { background: rgba(0, 0, 0, .22); }
 #card-L[data-words="dark"] .bar div { background: #1d1503; }
 .card .value { font: 600 46px/1 var(--display); font-variant-numeric: tabular-nums; }
+.card .value small { font-size: .5em; }
 .card.own h3, .card.own .value { overflow-wrap: anywhere; }
 .bench[data-live="no"] .card .value, .bench[data-live="no"] .dial b { color: var(--quiet); }
 .bar { margin-top: auto; height: 14px; background: var(--led-off); overflow: hidden; -webkit-mask: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 12px); mask: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 12px); }
@@ -213,8 +214,8 @@ main > section { display: flex; flex-direction: column; gap: 18px; scroll-margin
 .join-forms form { display: flex; flex-direction: column; gap: 22px; }
 .field { display: flex; flex-direction: column; gap: 8px; }
 .field label { font-weight: 500; }
-.field input { width: 100%; height: 54px; padding: 0 18px; border: 2px solid #5f7bd0; border-radius: 6px; background: var(--well); color: var(--print); font: 400 18px var(--text); }
-.field input::placeholder { color: #8796c9; }
+:is(.field, .unit) input { width: 100%; height: 54px; padding: 0 18px; border: 2px solid #5f7bd0; border-radius: 6px; background: var(--well); color: var(--print); font: 400 18px var(--text); }
+:is(.field, .unit) input::placeholder { color: #8796c9; }
 .field input.code { height: 60px; color: var(--gold); font: 600 28px var(--display); letter-spacing: 4px; text-transform: uppercase; }
 .field .hint { font-size: 14px; color: var(--quiet); }
 .field .error { font-size: 15px; font-weight: 600; color: var(--alert); }
@@ -303,6 +304,10 @@ dialog.wide { width: min(720px, calc(100vw - 32px)); max-height: calc(100vh - 32
 .look-option:hover { border-color: var(--gold); }
 .look-option:has(:checked) { border-color: var(--gold); background: var(--gold); color: var(--on-gold); font-weight: 600; }
 .look-option:has(:focus-visible) { outline: 3px solid #8fb4ff; outline-offset: 3px; }
+.unit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 22px; }
+.unit label { font-weight: 600; }
+.unit input { width: 120px; height: 46px; }
+.unit p { margin: 0; color: var(--quiet); font-size: 15px; }
 .ends { margin-top: 24px; padding: 18px 20px; border-radius: 10px; background: var(--part); }
 .ends p { margin: 6px 0 12px; }
 .ends #ends-state { margin: 12px 0 0; color: var(--quiet); font-size: 15px; }

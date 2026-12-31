@@ -1,6 +1,6 @@
 // The history section, on the student page and on the teacher's page for one student. Chart.js draws; history.js decides what to draw.
 
-import { allSensors, breaks, linePoints, pressPoints, roomFor, summary, timeTicks } from './history.js';
+import { allSensors, breaks, inUnits, linePoints, pressPoints, roomFor, summary, timeTicks } from './history.js';
 
 const COLOURS = ['#c98a12', '#4d9bff'];
 const INK = '#b4c2ee';
@@ -76,11 +76,11 @@ export class HistoryChart {
                 signal: AbortSignal.timeout(15000),
             });
             if (!response.ok) throw new Error(`The server answered ${response.status}`);
-            const { step, readings, names } = await response.json();
+            const { step, readings, names, looks } = await response.json();
             if (range !== this.#range) return;
             this.#stepMs = step * 1000;
-            this.#readings = readings;
-            this.#sensors = allSensors(names);
+            this.#sensors = allSensors(names, looks, readings);
+            this.#readings = inUnits(readings, this.#sensors);
             this.#addButtons();
             $('history-problem').hidden = true;
             this.#show();
@@ -156,7 +156,7 @@ export class HistoryChart {
         const range = summary(this.#readings, sensor.lines[0].letter) ?? { lowest: 0, highest: 1 };
         const scale = buttons ? { min: -0.5, max: 1.5 }
             : sensor.room ? { min: range.lowest - sensor.room, max: range.highest + sensor.room }
-                : sensor.own ? roomFor(range) : sensor;
+                : sensor.max === undefined ? roomFor(range) : sensor;
         const zones = breaks(this.#readings, this.#stepMs);
 
         const datasets = sensor.lines.map((line, i) => ({

@@ -5,6 +5,7 @@ import { HistoryChart } from './history-chart.js';
 import { MicrobitLink } from './microbit-link.js';
 import { LookDialog } from './look-dialog.js';
 import { OwnCard } from './own-card.js';
+import { afterNumber } from './looks.js';
 import { OwnSensors } from './own-sensors.js';
 import { Outbox, Sender, SlotMaker } from './recorder.js';
 import { loudnessWord, SoundCard } from './sound-bars.js';
@@ -44,6 +45,7 @@ const sound = new SoundCard($('card-S'));
 const looks = new LookDialog({
     onChoice: (card) => {
         ownLooks[card.letter] = card.choice;
+        showOwnValue(card);
         unsavedLooks.add(card.letter);
         saveLooks();
     },
@@ -77,10 +79,15 @@ function showState({ state, name }) {
 }
 
 // Puts a value on its card. When it changed, a pulse runs from the board to the card.
-function showValue(card, id, text) {
+function showValue(card, id, text, unit = '') {
     const place = typeof id === 'string' ? $(id) : id;
-    if (place.textContent === String(text)) return;
+    if (place.textContent === `${text}${afterNumber(unit)}`) return;
     place.textContent = text;
+    if (unit) {
+        const small = document.createElement('small');
+        small.textContent = afterNumber(unit);
+        place.append(small);
+    }
     tracks.pulse(card);
 }
 
@@ -107,25 +114,25 @@ function showReading({ data: sent, takenAt }) {
     if (lastReadingAt - takenAt > LATE_MS) return;
 
     if ('T' in data) {
-        showValue($('card-T'), 'temperature', `${data.T} °C`);
+        showValue($('card-T'), 'temperature', data.T, '°C');
         showBar('temperature-bar', data.T, -5, 50);
         heat.show(data.T);
     }
     if ('L' in data) {
-        showValue($('card-L'), 'light', data.L);
+        showValue($('card-L'), 'light', data.L, '/ 255');
         showBar('light-bar', data.L, 0, 255);
         light.show(data.L);
     }
     if ('S' in data) {
-        showValue($('card-S'), 'sound', data.S);
+        showValue($('card-S'), 'sound', data.S, '/ 255');
         $('loudness-word').textContent = loudnessWord(data.S);
         sound.show(data.S);
     }
     if ('P' in data && 'R' in data) showTilt(data.P, data.R);
     for (const [letter, card] of ownCards) {
         if (!(letter in data)) continue;
-        showValue(card.element, card.number, data[letter]);
         card.show(data[letter]);
+        showOwnValue(card);
     }
     looks.refresh();
     for (const [name, bit] of [['A', 1], ['B', 2]]) {
@@ -135,6 +142,10 @@ function showReading({ data: sent, takenAt }) {
     }
     showButtons();
     showFreshness();
+}
+
+function showOwnValue(card) {
+    if (card.value !== null) showValue(card.element, card.number, card.amount, card.measure.unit);
 }
 
 // A card for a value the student named with the "show value" block.
@@ -161,6 +172,7 @@ async function saveLooks() {
             unsavedLooks.add(letter);
             break;
         }
+        chart.news();       // the chart uses the same unit
     }
     savingLooks = false;
 }

@@ -37,6 +37,12 @@ class Student extends Model
     /** The pictures a card of an own value can have. The same list is in public/js/looks.js. */
     public const LOOKS = ['soil', 'water', 'temperature', 'humidity', 'distance', 'infrared', 'motion', 'smoke', 'rain', 'light', 'heart', 'counter', 'plain'];
 
+    /** The unit of a look, as in public/js/looks.js. */
+    private const LOOK_UNITS = ['temperature' => '°C', 'humidity' => '%', 'distance' => 'cm', 'heart' => 'bpm'];
+
+    /** The unit of the names that the MakeCode extension gives to the sensors in its list. */
+    private const NAME_UNITS = ['Air temperature' => '°C', 'Air humidity' => '%', 'Distance' => 'cm', 'Heart rate' => 'bpm'];
+
     /** @return array<string, string> */
     protected function casts(): array
     {
@@ -59,6 +65,24 @@ class Student extends Model
         if ($known !== ($this->own_sensors ?? [])) {
             $this->update(['own_sensors' => $known]);
         }
+    }
+
+    /**
+     * The student's own values with their units, for the CSV file: ['A' => 'Distance (cm)'].
+     * The file has the numbers as the sensor gave them, so a percentage the page worked out is not named.
+     *
+     * @return array<string, string>
+     */
+    public function ownTitles(): array
+    {
+        $titles = [];
+        foreach ($this->own_sensors ?? [] as $letter => $label) {
+            $chosen = $this->own_looks[$letter] ?? [];
+            $unit = $chosen['unit'] ?? (isset($chosen['look']) ? self::LOOK_UNITS[$chosen['look']] ?? null : self::NAME_UNITS[$label] ?? null);
+            $titles[$letter] = $unit ? "{$label} ({$unit})" : $label;
+        }
+
+        return $titles;
     }
 
     public static function newReturnCode(Workshop $workshop): string

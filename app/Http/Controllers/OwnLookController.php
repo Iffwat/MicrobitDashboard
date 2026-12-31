@@ -26,6 +26,7 @@ class OwnLookController extends Controller
             'look' => ['nullable', Rule::in(Student::LOOKS)],
             'low' => ['nullable', 'numeric', 'between:-100000,100000'],
             'high' => ['nullable', 'numeric', 'between:-100000,100000'],
+            'unit' => ['nullable', 'string', 'max:8', 'regex:/^[\pL\pM\pN %°\/·^.-]+$/u'],
         ]);
         $letter = $given['letter'];
 
@@ -40,7 +41,7 @@ class OwnLookController extends Controller
 
             return $student->update(['own_looks' => [
                 ...$student->own_looks ?? [],
-                $letter => ['look' => $given['look'] ?? null, 'low' => $given['low'] ?? null, 'high' => $given['high'] ?? null],
+                $letter => ['look' => $given['look'] ?? null, 'low' => $given['low'] ?? null, 'high' => $given['high'] ?? null, 'unit' => $given['unit'] ?? null],
             ]]);
         });
         if (! $saved) {

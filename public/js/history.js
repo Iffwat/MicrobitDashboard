@@ -1,6 +1,7 @@
 // Rules for the history chart. No page code here, so they can be tested on their own.
 // A reading from the server is { t, data }: t is the time it was taken, in milliseconds.
 
+import { afterNumber, amountOf, guessLook, measureOf } from './looks.js';
 import { SLOT_MS } from './recorder.js';
 
 // Each choice shows one kind of value, so a chart never needs two scales.
@@ -12,10 +13,27 @@ export const SENSORS = {
     buttons: { label: 'Buttons', lines: [{ letter: 'B', bit: 1, label: 'A' }, { letter: 'B', bit: 2, label: 'B' }] },
 };
 
-// The built-in sensors, and the student's own values: { A: 'Soil' }.
-export function allSensors(names) {
-    const own = Object.entries(names).map(([letter, label]) => [`own-${letter}`, { label, unit: '', own: true, lines: [{ letter, label }] }]);
+// The built-in sensors, and the student's own values: { A: 'Soil' }. The looks tell which unit they have.
+export function allSensors(names, looks = {}, readings = []) {
+    const own = Object.entries(names).map(([letter, label]) => {
+        const measure = measureOf(looks[letter]?.look ?? guessLook(label), looks[letter], summary(readings, letter)?.highest);
+        return [`own-${letter}`, {
+            label, unit: afterNumber(measure.unit), own: true, lines: [{ letter, label }],
+            ...(measure.percent ? { min: 0, max: 100, turn: (value) => amountOf(value, measure, looks[letter]) } : {}),
+        }];
+    });
     return { ...SENSORS, ...Object.fromEntries(own) };
+}
+
+// The readings in the units of the cards: a raw 512 becomes the 52 of "52%".
+export function inUnits(readings, sensors) {
+    const turns = Object.values(sensors).filter(({ turn }) => turn).map(({ turn, lines }) => [lines[0].letter, turn]);
+    if (turns.length === 0) return readings;
+    return readings.map(({ t, data }) => {
+        const turned = { ...data };
+        for (const [letter, turn] of turns) if (letter in data) turned[letter] = turn(data[letter]);
+        return { t, data: turned };
+    });
 }
 
 // The scale for a value that has no fixed range: a little room above and below.
