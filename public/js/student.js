@@ -111,8 +111,11 @@ function showReading({ data: sent, takenAt }) {
     for (const card of document.querySelectorAll('[data-own]')) {
         if (card.dataset.own in data) showValue(card, card.querySelector('.value'), data[card.dataset.own]);
     }
-    if (data.B & 1) pressedUntil.A = lastReadingAt + PRESS_SHOWN_MS;
-    if (data.B & 2) pressedUntil.B = lastReadingAt + PRESS_SHOWN_MS;
+    for (const [name, bit] of [['A', 1], ['B', 2]]) {
+        if (!(data.B & bit)) continue;
+        pressedUntil[name] = lastReadingAt + PRESS_SHOWN_MS;
+        ringLight(name);
+    }
     showButtons();
     showFreshness();
 }
@@ -132,6 +135,20 @@ function showOwnCard({ letter: boardLetter, label: text }) {
     card.append(title, value);
     $('own-cards').append(card);
     tracks.draw();
+}
+
+// Rings of light spread out from a button. A button that is held sends new ones with every reading.
+function ringLight(name) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    for (const wait of [0, 140, 280]) {
+        const ring = document.createElement('i');
+        ring.className = 'ring';
+        $(`button-${name}`).append(ring);
+        ring.animate(
+            [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(2.7)', opacity: 0 }],
+            { duration: 750, delay: wait, easing: 'cubic-bezier(.2, .6, .4, 1)' },
+        ).finished.finally(() => ring.remove());
+    }
 }
 
 function showButtons() {

@@ -151,11 +151,13 @@ main > section { display: flex; flex-direction: column; gap: 18px; scroll-margin
 .pads { flex: 1; display: flex; gap: 14px; align-items: center; justify-content: center; text-align: center; color: var(--quiet); font-size: 13px; }
 .pads > div { width: 84px; }
 .pad {
-    display: flex; align-items: center; justify-content: center;
-    width: 62px; height: 62px; margin: 0 auto 8px;
-    border: 3px solid #5f7bd0; border-radius: 50%; color: var(--print); font: 600 26px var(--display);
+    position: relative; display: flex; align-items: center; justify-content: center;
+    width: 62px; height: 62px; margin: 0 auto 16px;
+    border-radius: 50%; background: var(--copper); color: var(--print); font: 600 27px var(--display);
+    box-shadow: 0 7px 0 var(--well);        /* the side of the button, gone when it is pushed in */
 }
-.pad[data-pressed="true"] { border-color: var(--led); background: var(--led); color: #2a0600; }
+.pad[data-pressed="true"] { transform: translateY(6px); background: var(--led); color: #2a0600; box-shadow: 0 1px 0 var(--well), 0 0 22px rgba(255, 90, 69, .6); }
+.pad .ring { position: absolute; inset: 0; border: 3px solid var(--gold-bright); border-radius: 50%; opacity: 0; pointer-events: none; }
 
 @media (max-width: 1000px) {
     .bench { grid-template-columns: 1fr 1fr; gap: 18px; }
@@ -214,6 +216,7 @@ main > section { display: flex; flex-direction: column; gap: 18px; scroll-margin
 
 @media (prefers-reduced-motion: no-preference) {
     .bar div { transition: width .2s linear; }
+    .pad { transition: transform .09s ease-out, box-shadow .09s ease-out, background-color .15s; }
     .board, .dial g { transition: transform .3s ease-out; }
 }
 @media (prefers-reduced-motion: reduce) {
