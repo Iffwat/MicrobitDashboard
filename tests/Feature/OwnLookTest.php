@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Livewire\AdminRequests;
+use App\Models\Reading;
 use App\Models\SensorRequest;
 use App\Models\Student;
 use App\Models\User;
@@ -53,6 +54,8 @@ class OwnLookTest extends TestCase
             'own_looks' => ['C' => ['look' => null, 'low' => 0, 'high' => 900], 'D' => ['look' => null, 'unit' => 'km/h'], 'E' => ['look' => 'plain'], 'F' => ['look' => 'temperature']],
         ]);
 
+        $this->assertStringNotContainsString('Distance', $this->get('/readings.csv')->streamedContent(), 'nothing was measured yet');
+        Reading::query()->insert(['student_id' => $this->student->id, 'slot' => 1, 'taken_at' => now(), 'data' => '{"A":1,"C":1,"D":1,"E":1,"F":1}']);
         $this->assertStringContainsString('"Distance (cm)",Soil,"Speed (km/h)","Heart rate","Bilik (°C)"', $this->get('/readings.csv')->streamedContent());
         $this->assertSame(900, $this->getJson('/readings')->json('looks.C.high'));
     }

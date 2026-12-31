@@ -24,6 +24,7 @@ Route::get('/student', StudentPageController::class)->name('student');
 Route::get('/readings', [ReadingController::class, 'index'])->name('readings.index');
 Route::get('/readings.csv', [ReadingController::class, 'csv'])->name('readings.csv');
 Route::post('/readings', [ReadingController::class, 'store'])->name('readings.store');
+Route::delete('/readings', [ReadingController::class, 'destroy'])->name('readings.destroy');
 Route::put('/own-looks', OwnLookController::class)->name('own-looks');
 Route::post('/sensor-requests', SensorRequestController::class)->name('sensor-requests');
 

@@ -82,6 +82,7 @@ export class HistoryChart {
             this.#stepMs = step * 1000;
             this.#sensors = allSensors(names, looks, readings);
             this.#readings = inUnits(readings, this.#sensors);
+            if (readings.length === 0) this.#sensor = 'temperature';
             this.#addButtons();
             $('history-problem').hidden = true;
             this.#show();
@@ -90,10 +91,15 @@ export class HistoryChart {
         }
     }
 
-    // One button for each of the student's own values.
+    // One button for each of the student's own values that was measured in this time, so the names
+    // of a test do not stay after its recording is deleted.
     #addButtons() {
-        for (const [key, { label, own }] of Object.entries(this.#sensors)) {
-            if (!own || document.querySelector(`[data-sensor="${key}"]`)) continue;
+        for (const [key, { label, own, lines }] of Object.entries(this.#sensors)) {
+            if (!own) continue;
+            const shown = document.querySelector(`[data-sensor="${key}"]`);
+            const measured = key === this.#sensor || this.#readings.some(({ data }) => lines[0].letter in data);
+            if (shown) shown.hidden = !measured;
+            if (shown || !measured) continue;
             const button = document.createElement('button');
             button.type = 'button';
             button.dataset.sensor = key;

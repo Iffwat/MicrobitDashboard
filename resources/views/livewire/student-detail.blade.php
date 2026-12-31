@@ -16,7 +16,7 @@
         <h2>History</h2>
         @include('partials.history')
         @if ($savedCount)
-            <p><a class="button plain" href="{{ route('class.student.csv', [$workshop, $student]) }}" download>Download CSV</a></p>
+            <p id="csv-line"><a class="button plain" href="{{ route('class.student.csv', [$workshop, $student]) }}" download>Download CSV</a></p>
         @endif
     </section>
 
@@ -29,10 +29,23 @@
                 @error('nickname') <span class="error" id="nickname-error" role="alert">{{ $message }}</span> @enderror
             </div>
             <button class="button" type="submit">Rename</button>
+            @if ($savedCount)
+                <button class="button danger-plain" type="button" onclick="document.getElementById('recording-dialog').showModal()">Delete recording</button>
+            @endif
             <button class="button danger-plain" type="button" onclick="document.getElementById('remove-dialog').showModal()">Remove student</button>
         </form>
         <p role="status" x-data="{ shown: false }" x-on:renamed.window="shown = true; setTimeout(() => shown = false, 4000)"><span x-show="shown" x-cloak>Renamed.</span></p>
+        <p role="status" x-data="{ shown: false }" x-on:recording-deleted.window="shown = true; setTimeout(() => shown = false, 4000)"><span x-show="shown" x-cloak>Recording deleted.</span></p>
     </section>
+
+    <dialog id="recording-dialog" wire:ignore.self aria-labelledby="recording-title">
+        <h2 id="recording-title">Delete the recording of {{ $student->nickname }}?</h2>
+        <p>Their readings so far are deleted at once, and this cannot be undone. {{ $student->nickname }} stays in the workshop. If their micro:bit is connected, a new recording starts by itself.</p>
+        <form method="dialog">
+            <button class="button danger" wire:click="deleteRecording">Delete recording</button>
+            <button class="button plain">Keep recording</button>
+        </form>
+    </dialog>
 
     <dialog id="remove-dialog" wire:ignore.self aria-labelledby="remove-title">
         <h2 id="remove-title">Remove {{ $student->nickname }}?</h2>

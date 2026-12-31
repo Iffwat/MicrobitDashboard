@@ -72,3 +72,19 @@ test('a server error keeps the readings, an ended workshop stops sending', async
     assert.equal(last.state, 'ended');
     assert.equal(sender.stopped, true);
 });
+
+test('after a delete nothing old waits, and the count starts again', async () => {
+    const outbox = new Outbox('a', memory());
+    for (let n = 0; n < 3; n++) outbox.add(reading(n));
+    let last;
+    let total = 3;
+    const sender = new Sender({ outbox, saved: 40, onChange: (s) => { last = s; }, post: async (b) => ({ status: 200, saved: b.length, total }) });
+    outbox.add(reading(4));
+    sender.forget();
+    assert.deepEqual(last, { state: 'saving', saved: 0, waiting: 0 });
+    total = 1;
+    outbox.add(reading(5));
+    sender.nudge();
+    await later(20);
+    assert.deepEqual(last, { state: 'saving', saved: 1, waiting: 0 });
+});

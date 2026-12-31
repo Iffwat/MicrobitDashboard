@@ -269,7 +269,7 @@ function showSaving({ state, saved, waiting }) {
     if (saved !== savedOnChart && waiting === 0) {
         savedOnChart = saved;
         chart.news();
-        $('csv').hidden = saved === 0;
+        $('csv').hidden = $('delete-line').hidden = saved === 0;
         $('csv-empty').hidden = saved > 0;
     }
     const count = `${saved} ${saved === 1 ? 'reading' : 'readings'} saved`;
@@ -294,7 +294,7 @@ const sender = new Sender({
             signal: AbortSignal.timeout(15000),
         });
         const body = response.ok ? await response.json() : {};
-        return { status: response.status, saved: body.saved };
+        return { status: response.status, saved: body.saved, total: body.total };
     },
 });
 
@@ -316,6 +316,26 @@ $('connect').addEventListener('click', () => {
     link.connect();
 });
 $('disconnect').addEventListener('click', () => link.disconnect());
+
+$('delete-open').addEventListener('click', () => {
+    $('delete-problem').textContent = '';
+    $('delete-dialog').showModal();
+});
+$('delete-yes').addEventListener('click', async () => {
+    $('delete-yes').disabled = true;
+    const status = await send('DELETE', '/readings').catch(() => 0);
+    $('delete-yes').disabled = false;
+    if (status !== 204) {
+        $('delete-problem').textContent = 'The recording could not be deleted. Check the internet connection, then try again.';
+        return;
+    }
+    slots.finish();
+    if (page.open === 'yes') sender.forget();
+    else showSaving({ state: 'ended', saved: 0, waiting: 0 });
+    chart.refresh();
+    $('delete-dialog').close();
+    $('history-title').focus();     // the button that opened the window is hidden now
+});
 
 window.addEventListener('beforeunload', (event) => {
     if (link.state !== 'idle') event.preventDefault();      // the browser asks before closing

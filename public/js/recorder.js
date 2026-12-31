@@ -114,6 +114,13 @@ export class Sender {
         if (this.#state === 'saving' && !this.#busy) this.#plan(0);
     }
 
+    // The recording was deleted, so nothing that waits belongs to it any more.
+    forget() {
+        this.#outbox.clear();
+        this.#saved = 0;
+        this.#report();
+    }
+
     #plan(ms) {
         clearTimeout(this.#timer);
         this.#timer = setTimeout(() => this.#send(), ms);
@@ -125,14 +132,14 @@ export class Sender {
             for (;;) {
                 const batch = this.#outbox.all().slice(0, SEND_AT_ONCE);
                 if (batch.length === 0) break;
-                const { status, saved } = await this.#post(batch);
+                const { status, saved, total } = await this.#post(batch);
 
                 if (status === 410) this.#state = 'ended';
                 else if (status === 401) this.#state = 'left';
                 else if (status === 200 || status === 422) {
                     // 422 means the server can never accept this batch, so it must not block the rest.
                     this.#outbox.remove(batch);
-                    this.#saved += saved ?? 0;
+                    this.#saved = total ?? this.#saved + (saved ?? 0);     // the total is right after a delete too
                     this.#state = 'saving';
                     this.#waitMs = SEND_EVERY_MS;
                     this.#report();

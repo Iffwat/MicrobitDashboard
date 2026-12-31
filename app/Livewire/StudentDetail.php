@@ -11,7 +11,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
-/** One student, as the teacher sees them: the chart, the return code, and rename or remove. */
+/** One student, as the teacher sees them: the chart, the return code, and rename, remove or delete the recording. */
 #[Layout('layouts.teacher')]
 class StudentDetail extends Component
 {
@@ -52,6 +52,12 @@ class StudentDetail extends Component
         ]);
         $this->student->update(['nickname' => $this->nickname]);
         $this->dispatch('renamed');
+    }
+
+    public function deleteRecording(): void
+    {
+        $this->student->deleteRecording();
+        $this->dispatch('recording-deleted');
     }
 
     public function remove(): void

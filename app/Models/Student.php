@@ -9,8 +9,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
-#[Fillable(['nickname', 'return_code', 'microbit_name', 'own_sensors', 'own_looks'])]
+#[Fillable(['nickname', 'return_code', 'microbit_name', 'own_sensors', 'own_looks', 'recording_from'])]
 class Student extends Model
 {
     /** @use HasFactory<StudentFactory> */
@@ -26,6 +28,21 @@ class Student extends Model
     public function readings(): HasMany
     {
         return $this->hasMany(Reading::class);
+    }
+
+    /** Deletes the readings. The student keeps their codes, names, pictures and units, and can record again. */
+    public function deleteRecording(): void
+    {
+        DB::transaction(function () {
+            $this->update(['recording_from' => self::nextSecond()]);
+            $this->readings()->delete();
+        });
+    }
+
+    /** The database keeps whole seconds, so round up: a reading taken just before must not come back. */
+    public static function nextSecond(): Carbon
+    {
+        return now()->addSecond()->startOfSecond();
     }
 
     /** Letters and numbers from any language, starting with one of them. */
@@ -46,7 +63,7 @@ class Student extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['own_sensors' => 'array', 'own_looks' => 'array'];
+        return ['own_sensors' => 'array', 'own_looks' => 'array', 'recording_from' => 'datetime'];
     }
 
     /**

@@ -41,6 +41,11 @@ class ClassScreen extends Component
         }
     }
 
+    public function deleteRecordings(): void
+    {
+        $this->workshop->deleteRecordings();
+    }
+
     public function deleteData(): void
     {
         if ($this->workshop->isOpen()) {

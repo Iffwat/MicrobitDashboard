@@ -121,8 +121,9 @@
         </section>
 
         <section id="history">
-            <h2>History</h2>
+            <h2 id="history-title" tabindex="-1">History</h2>
             @include('partials.history')
+            <p id="delete-line" @if (! $savedCount) hidden @endif>Was this only a test? <button class="link" type="button" id="delete-open">Delete this recording</button></p>
         </section>
 
         <section id="download">
@@ -157,6 +158,16 @@
             @endif
         </section>
     </main>
+
+    <dialog id="delete-dialog" aria-labelledby="delete-title">
+        <h2 id="delete-title">Delete this recording?</h2>
+        <p>All your saved readings are deleted, and this cannot be undone. If you need them, download the CSV file first. Your cards keep their pictures and units, and if your micro:bit is connected, a new recording starts by itself.</p>
+        <p class="alert" id="delete-problem" role="alert"></p>
+        <div class="dialog-foot">
+            <button class="button plain" type="button" data-close>Keep recording</button>
+            <button class="button danger" type="button" id="delete-yes">Delete recording</button>
+        </div>
+    </dialog>
 
     <dialog id="look-dialog" class="wide" aria-labelledby="look-title">
         <h2 id="look-title">How should it look?</h2>

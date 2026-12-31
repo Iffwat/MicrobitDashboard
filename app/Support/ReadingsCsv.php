@@ -39,8 +39,9 @@ class ReadingsCsv
         $file = 'microbit-readings-'.(Str::slug($title) ?: 'data').'.csv';
 
         return response()->streamDownload(function () use ($students, $names) {
-            $own = self::ownNames($students);
-            $extra = self::extraLetters($students);
+            $used = self::usedLetters($students);
+            $own = self::ownNames($students, $used);
+            $extra = self::extraLetters($students, $used);
             $out = fopen('php://output', 'w');
             fwrite($out, "\u{FEFF}");       // so that Excel reads °C correctly
             fputcsv($out, [...($names ? ['Nickname'] : []), 'Time', ...array_values(self::COLUMNS), ...$own, ...$extra], escape: '');
@@ -72,14 +73,15 @@ class ReadingsCsv
 
     /**
      * The students' own values, one column for each name and unit. Two students who both send "Soil"
-     * share a column, whichever letter each of them uses.
+     * share a column, whichever letter each of them uses. A name without readings has no column.
      *
      * @param  Collection<int, Student>  $students
+     * @param  array<int, array<string, mixed>>  $used
      * @return list<string>
      */
-    private static function ownNames(Collection $students): array
+    private static function ownNames(Collection $students, array $used): array
     {
-        return $students->flatMap(fn (Student $student) => array_values($student->ownTitles()))
+        return $students->flatMap(fn (Student $student) => array_values(array_intersect_key($student->ownTitles(), $used[$student->id] ?? [])))
             ->unique(fn (string $name) => Str::lower($name))->values()->all();
     }
 
@@ -98,17 +100,33 @@ class ReadingsCsv
      * Sensors added in a later version of the micro:bit program still get a column.
      *
      * @param  Collection<int, Student>  $students
+     * @param  array<int, array<string, mixed>>  $used
      * @return list<string>
      */
-    private static function extraLetters(Collection $students): array
+    private static function extraLetters(Collection $students, array $used): array
     {
         $letters = [];
-        $named = $students->mapWithKeys(fn (Student $student) => [$student->id => $student->own_sensors ?? []]);
-        foreach (Reading::whereIn('student_id', $students->pluck('id'))->lazyById() as $reading) {
-            $letters += array_diff_key($reading->data, self::COLUMNS, $named[$reading->student_id]);
+        foreach ($students as $student) {
+            $letters += array_diff_key($used[$student->id] ?? [], self::COLUMNS, $student->own_sensors ?? []);
         }
         ksort($letters);
 
         return array_keys($letters);
+    }
+
+    /**
+     * The letters each student has readings of, by the student's id.
+     *
+     * @param  Collection<int, Student>  $students
+     * @return array<int, array<string, mixed>>
+     */
+    private static function usedLetters(Collection $students): array
+    {
+        $used = [];
+        foreach (Reading::whereIn('student_id', $students->pluck('id'))->lazyById() as $reading) {
+            $used[$reading->student_id] = ($used[$reading->student_id] ?? []) + $reading->data;
+        }
+
+        return $used;
     }
 }

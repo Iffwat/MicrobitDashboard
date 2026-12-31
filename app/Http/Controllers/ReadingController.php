@@ -3,13 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Models\Reading;
+use App\Models\Student;
 use App\Support\CurrentStudent;
 use App\Support\History;
 use App\Support\ReadingsCsv;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReadingController extends Controller
@@ -78,8 +81,14 @@ class ReadingController extends Controller
             ];
         }
 
-        // Slots that are already saved are left as they are.
-        $saved = $rows ? Reading::query()->insertOrIgnore($rows) : 0;
+        // The row is locked, so a recording that is deleted at this moment does not get old readings back.
+        $saved = DB::transaction(function () use ($student, $rows) {
+            $from = Student::sharedLock()->find($student->id)?->recording_from?->format('Y-m-d H:i:s');
+            $rows = array_filter($rows, fn (array $row) => $from === null || $row['taken_at'] >= $from);
+
+            // Slots that are already saved are left as they are.
+            return $rows ? Reading::query()->insertOrIgnore(array_values($rows)) : 0;
+        });
 
         if ($request->filled('microbit') && $student->microbit_name !== $request->input('microbit')) {
             $student->update(['microbit_name' => $request->input('microbit')]);
@@ -87,7 +96,19 @@ class ReadingController extends Controller
 
         $student->learnOwnSensors($request->input('names'));
 
-        return response()->json(['saved' => $saved]);
+        return response()->json(['saved' => $saved, 'total' => $student->readings()->count()]);
+    }
+
+    /** Deletes the student's own recording, for example after a test. */
+    public function destroy(Request $request): JsonResponse|Response
+    {
+        $student = CurrentStudent::find($request);
+        if (! $student || $request->input('student') !== $student->id) {
+            return response()->json(['message' => 'Join the workshop again.'], 401);
+        }
+        $student->deleteRecording();
+
+        return response()->noContent();
     }
 
     /** @return array<string, int|float>|null */

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 #[Fillable(['name', 'class_code', 'ends_on', 'ended_at'])]
 class Workshop extends Model
@@ -34,6 +35,15 @@ class Workshop extends Model
     public function students(): HasMany
     {
         return $this->hasMany(Student::class);
+    }
+
+    /** Deletes every student's readings. The students stay in the workshop. */
+    public function deleteRecordings(): void
+    {
+        DB::transaction(function () {
+            $this->students()->update(['recording_from' => Student::nextSecond()]);
+            Reading::whereIn('student_id', $this->students()->select('id'))->delete();
+        });
     }
 
     public static function newClassCode(): string

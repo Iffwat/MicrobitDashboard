@@ -16,7 +16,7 @@ class OwnSensorsTest extends TestCase
         $this->withCredentials()->withCookie('student', (string) $student->id)->postJson('/readings', [
             'student' => $student->id, 'names' => $names,
             'readings' => [['taken_at' => now()->subSeconds($secondsAgo)->getTimestampMs(), 'data' => $data]],
-        ])->assertOk()->assertExactJson(['saved' => 1]);
+        ])->assertOk()->assertJson(['saved' => 1]);
     }
 
     public function test_a_students_own_value_is_saved_with_its_name(): void

@@ -14,6 +14,9 @@
         <div class="class-actions">
             <a class="button plain" href="{{ route('class.csv', $workshop) }}" download>Download CSV</a>
             @if ($open)
+                @if ($students->contains(fn ($student) => $student['last'] !== null))
+                    <button class="button plain" type="button" onclick="document.getElementById('recordings-dialog').showModal()">Delete recordings</button>
+                @endif
                 <button class="button plain" type="button" onclick="document.getElementById('end-dialog').showModal()">End workshop</button>
             @else
                 <button class="button plain" type="button" onclick="document.getElementById('delete-dialog').showModal()">Delete data now</button>
@@ -58,6 +61,15 @@
         <p>Open <b>{{ preg_replace('#^https?://#', '', url('/')) }}</b> and enter</p>
         <strong>{{ $workshop->class_code }}</strong>
         <form method="dialog"><button class="button">Close</button></form>
+    </dialog>
+
+    <dialog id="recordings-dialog" wire:ignore.self aria-labelledby="recordings-title">
+        <h2 id="recordings-title">Delete all recordings?</h2>
+        <p>The readings of every student in this workshop are deleted at once, and this cannot be undone. Use this after a test, before the real lesson. The students stay in the workshop with their nicknames and return codes, and every connected micro:bit starts a new recording.</p>
+        <form method="dialog">
+            <button class="button danger" wire:click="deleteRecordings">Delete recordings</button>
+            <button class="button plain">Keep recordings</button>
+        </form>
     </dialog>
 
     <dialog id="end-dialog" wire:ignore.self aria-labelledby="end-title">

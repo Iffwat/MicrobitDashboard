@@ -35,7 +35,7 @@ class ReadingTest extends TestCase
 
     public function test_readings_are_saved_with_the_time_they_were_taken(): void
     {
-        $this->send([$this->reading(600), $this->reading(0, ['T' => 29, 'P' => -12])])->assertOk()->assertExactJson(['saved' => 2]);
+        $this->send([$this->reading(600), $this->reading(0, ['T' => 29, 'P' => -12])])->assertOk()->assertJson(['saved' => 2]);
 
         $late = Reading::orderBy('slot')->first();
         $this->assertSame('2027-03-15 02:50:00', $late->taken_at->format('Y-m-d H:i:s'));
@@ -47,8 +47,8 @@ class ReadingTest extends TestCase
     {
         $readings = [$this->reading(10), $this->reading(5)];
 
-        $this->send($readings)->assertExactJson(['saved' => 2]);
-        $this->send($readings)->assertExactJson(['saved' => 0]);
+        $this->send($readings)->assertJson(['saved' => 2]);
+        $this->send($readings)->assertJson(['saved' => 0]);
         $this->assertSame(2, Reading::count());
     }
 
@@ -71,7 +71,7 @@ class ReadingTest extends TestCase
             $this->reading(20, ['temperature' => 28]),
             $this->reading(20, []),
             $this->reading(5),
-        ])->assertOk()->assertExactJson(['saved' => 1]);
+        ])->assertOk()->assertJson(['saved' => 1]);
     }
 
     public function test_an_ended_workshop_saves_nothing(): void
@@ -111,5 +111,23 @@ class ReadingTest extends TestCase
 
         $this->assertSame(0, Student::count());
         $this->assertSame(0, Reading::count());
+    }
+
+    public function test_a_deleted_recording_stays_deleted(): void
+    {
+        $this->student->update(['own_sensors' => ['A' => 'Soil'], 'own_looks' => ['A' => ['look' => 'water']]]);
+        $other = Student::factory()->for($this->student->workshop)->create();
+        Reading::query()->insert(['student_id' => $other->id, 'slot' => 1, 'taken_at' => now(), 'data' => '{"T":1}']);
+        $this->send([$this->reading(60), $this->reading(30)])->assertJson(['saved' => 2, 'total' => 2]);
+
+        $this->deleteJson('/readings', ['student' => $other->id])->assertUnauthorized();
+        $this->deleteJson('/readings', ['student' => $this->student->id])->assertNoContent();
+        $this->assertSame([$other->id], Reading::pluck('student_id')->all());
+        $this->assertSame(['A' => 'Soil'], $this->student->fresh()->own_sensors);
+        $this->assertNotNull($this->student->fresh()->own_looks);
+
+        // The laptop still had older readings waiting, and then records again.
+        $this->travel(20)->seconds();
+        $this->send([$this->reading(45), $this->reading(25), $this->reading(5)])->assertJson(['saved' => 1, 'total' => 1]);
     }
 }

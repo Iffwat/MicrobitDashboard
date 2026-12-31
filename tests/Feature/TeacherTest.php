@@ -208,4 +208,29 @@ class TeacherTest extends TestCase
         $this->get('/teacher')->assertOk();
         $this->assertTrue(password_verify('a-new-password', $this->teacher->fresh()->password));
     }
+
+    public function test_the_teacher_deletes_recordings_and_keeps_the_students(): void
+    {
+        [$aina, $mei] = [$this->student('Aina', 5), $this->student('Mei', 5)];
+
+        Livewire::actingAs($this->teacher)->test(StudentDetail::class, ['workshop' => $this->workshop, 'student' => $aina])
+            ->assertSee('Delete recording')->call('deleteRecording')->assertDispatched('recording-deleted')->assertDontSeeHtml("getElementById('recording-dialog')");
+        $this->assertSame([$mei->id], Reading::pluck('student_id')->all());
+
+        Livewire::actingAs($this->teacher)->test(ClassScreen::class, ['workshop' => $this->workshop])
+            ->assertSeeHtml("getElementById('recordings-dialog')")->call('deleteRecordings')
+            ->assertSee('No readings yet')->assertDontSeeHtml("getElementById('recordings-dialog')");
+        $this->assertSame(0, Reading::count());
+        $this->assertSame(2, $this->workshop->students()->whereNotNull('recording_from')->count());
+    }
+
+    public function test_another_teacher_cannot_delete_recordings(): void
+    {
+        $student = $this->student('Aina', 5);
+        $page = Livewire::actingAs($this->teacher)->test(StudentDetail::class, ['workshop' => $this->workshop, 'student' => $student]);
+        $this->actingAs(User::factory()->create());
+
+        $page->call('deleteRecording')->assertNotFound();
+        $this->assertSame(1, Reading::count());
+    }
 }
