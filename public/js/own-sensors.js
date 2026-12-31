@@ -1,9 +1,9 @@
 // Students can send their own numbers under a name they choose, such as "Soil".
-// The board calls them W, X, Y and Z, and V is its compass. A student may change the program during a workshop,
+// The board calls them W, X, Y and Z. V is its compass and U its line sensors. A student may change the program during a workshop,
 // so W can be "Soil" today and "Steps" tomorrow. Each name therefore gets a letter of its
 // own here, and that letter never changes meaning.
 
-const BOARD_LETTERS = 'VWXYZ';
+const BOARD_LETTERS = 'UVWXYZ';
 export const OWN_LETTERS = 'ACDEFGHIJKMNOQUVWXYZ';
 
 export class OwnSensors {

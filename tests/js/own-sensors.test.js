@@ -9,6 +9,11 @@ test('reads names and decimals', () => {
     assert.deepEqual(parseLine('9,T28,W-3.75').data, { T: 28, W: -3.75 });
 });
 
+test('a change between two readings', () => {
+    assert.deepEqual(parseLine('U4\r'), { live: { U: 4 } });
+    assert.equal(parseLine('U'), null);
+});
+
 test('a new program on the board does not mix up two names', () => {
     const own = new OwnSensors();
     own.learn('W', 'Soil');

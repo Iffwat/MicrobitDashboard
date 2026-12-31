@@ -52,3 +52,11 @@ test('the compass line does not cross the chart when it turns past north', () =>
     assert.deepEqual(linePoints(readings, 'A', 5000, true).map(({ y }) => y), [350, 358, null, 4, 90]);
     assert.deepEqual(linePoints(readings, 'A', 5000).map(({ y }) => y), [350, 358, 4, 90]);
 });
+
+test('the chart shows where the line was, and nothing while it was lost', () => {
+    const readings = [16, 4, 0, 1].map((A, i) => ({ t: i, data: { T: 28, A } }));
+    const places = (looks) => inUnits(readings, allSensors({ A: 'Line sensors' }, looks, readings)).map(({ data }) => data.A);
+    assert.deepEqual(places({}), [2, 0, undefined, -2]);
+    assert.deepEqual(places({ A: { look: 'road', low: 1, high: 0 } }), [-0.5, 0, 0, 0.5]);
+    assert.equal(allSensors({ A: 'Line sensors' })['own-A'].say(2), 'line far left');
+});

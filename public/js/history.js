@@ -1,7 +1,8 @@
 // Rules for the history chart. No page code here, so they can be tested on their own.
 // A reading from the server is { t, data }: t is the time it was taken, in milliseconds.
 
-import { LOOKS, afterNumber, amountOf, guessLook, measureOf } from './looks.js';
+import { positionOf, seen, wordOfPosition } from './line.js';
+import { LOOKS, afterNumber, amountOf, directionOf, guessLook, measureOf } from './looks.js';
 import { SLOT_MS } from './recorder.js';
 import { shortWay } from './swing.js';
 
@@ -21,7 +22,20 @@ export function allSensors(names, looks = {}, readings = []) {
         const measure = measureOf(look, looks[letter], summary(readings, letter)?.highest);
         return [`own-${letter}`, {
             label, unit: afterNumber(measure.unit), own: true, lines: [{ letter, label }],
-            ...(LOOKS[look].circle ? { min: 0, max: 360, circle: true } : {}),
+            // `ticks` are words on the scale, and `say` tells one value in words.
+            ...(LOOKS[look].circle ? {
+                min: 0, max: 360, circle: true, say: (value) => `${value}°, ${directionOf(value).toLowerCase()}`,
+                ticks: [0, 90, 180, 270, 360].map((value) => [value, directionOf(value)]),
+            } : {}),
+            // The place of the line, with left at the top. Nothing is drawn while no sensor sees it.
+            ...(LOOKS[look].line ? {
+                min: -2.4, max: 2.4, say: (value) => wordOfPosition(-value).toLowerCase(),
+                ticks: [[2, 'Far left'], [1, 'Left'], [0, 'Middle'], [-1, 'Right'], [-2, 'Far right']],
+                turn: (value) => {
+                    const place = positionOf(seen(value, looks[letter]));
+                    return place === null ? null : 0 - place;
+                },
+            } : {}),
             ...(measure.percent ? { min: 0, max: 100, turn: (value) => amountOf(value, measure, looks[letter]) } : {}),
         }];
     });
@@ -34,7 +48,11 @@ export function inUnits(readings, sensors) {
     if (turns.length === 0) return readings;
     return readings.map(({ t, data }) => {
         const turned = { ...data };
-        for (const [letter, turn] of turns) if (letter in data) turned[letter] = turn(data[letter]);
+        for (const [letter, turn] of turns) {
+            if (!(letter in data)) continue;
+            turned[letter] = turn(data[letter]);
+            if (turned[letter] === null) delete turned[letter];
+        }
         return { t, data: turned };
     });
 }

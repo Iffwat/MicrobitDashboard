@@ -6,6 +6,9 @@
 // unit:   what the numbers of this sensor are counted in
 // circle: a direction, so 359 is next to 0
 // calm:   nothing moves, so it is drawn only when the value changes
+// line:   five outputs in one number, see line.js
+
+import { seen, wordOfLine } from './line.js';
 
 // Most of these are read from a pin, 0 to 1023. A dry sensor often gives less than 100, so the
 // page cannot tell by itself that a value is a percentage. The student can say so with one click.
@@ -18,6 +21,8 @@ export const LOOKS = {
     humidity: { label: 'Humidity', words: ['Dry air', 'Normal', 'Humid'], unit: '%', auto: [100, 1023] },
     distance: { label: 'Distance', words: ['Near', 'Medium', 'Far'], unit: 'cm', auto: [100, 400] },
     infrared: { label: 'Infrared', words: ['Clear', 'Detected'], auto: [1, 1023] },
+    lines: { label: 'Line lights', words: null, line: true, calm: true },
+    road: { label: 'Line road', words: null, line: true },
     motion: { label: 'Motion', words: ['No movement', 'Movement'], auto: [1, 1023] },
     smoke: { label: 'Smoke, gas', words: ['Clean air', 'Some smoke', 'Smoky'], auto: ANALOG },
     rain: { label: 'Rain', words: ['No rain', 'Light rain', 'Heavy rain'], auto: ANALOG },
@@ -55,6 +60,7 @@ const NAMES = [
 ];
 
 export function guessLook(name) {
+    if (name.trim().toLowerCase() === 'line sensors') return 'lines';       // the name that the block with five pins gives
     const parts = name.toLowerCase().replace(/\d+/g, ' ').split(/[^\p{L}]+/u).filter(Boolean);
     for (const [look, inside, whole] of NAMES) {
         if (parts.some((part) => whole.includes(part) || inside.some((word) => part.includes(word) || nearly(part, word)))) return look;
@@ -95,7 +101,8 @@ export function directionOf(degrees) {
     return DIRECTIONS[((Math.round(degrees / 45) % 8) + 8) % 8];
 }
 
-export function wordOf(look, share, value) {
+export function wordOf(look, share, value, ends) {
+    if (LOOKS[look].line) return wordOfLine(seen(value, ends));
     if (look === 'compass') return directionOf(value);
     if (look === 'heart') return value > 0 ? 'Beats a minute' : 'No heartbeat found';
     const words = LOOKS[look].words;
@@ -108,6 +115,7 @@ export function wordOf(look, share, value) {
 // 0 to 1023, which has no unit. Once the student has set both ends, the page can show how full or
 // how wet it is. A unit the student typed always wins, and then the number stays as it is.
 export function measureOf(look, { low = null, high = null, unit = null } = {}, largest = 0) {
+    if (LOOKS[look].line) return { unit: '', percent: false };
     const pin = LOOKS[look].auto === ANALOG || (look === 'humidity' && largest > 100);
     if (unit && !(pin && unit === '%')) return { unit, percent: false };
     if (!pin) return { unit: LOOKS[look].unit ?? '', percent: false };

@@ -52,7 +52,7 @@ class Student extends Model
     public const OWN_LETTERS = 'ACDEFGHIJKMNOQUVWXYZ';
 
     /** The pictures a card of an own value can have. The same list is in public/js/looks.js. */
-    public const LOOKS = ['soil', 'water', 'temperature', 'humidity', 'distance', 'infrared', 'motion', 'smoke', 'rain', 'light', 'heart', 'compass', 'counter', 'plain'];
+    public const LOOKS = ['soil', 'water', 'temperature', 'humidity', 'distance', 'infrared', 'lines', 'road', 'motion', 'smoke', 'rain', 'light', 'heart', 'compass', 'counter', 'plain'];
 
     /** The unit of a look, as in public/js/looks.js. */
     private const LOOK_UNITS = ['temperature' => '°C', 'humidity' => '%', 'distance' => 'cm', 'heart' => 'bpm', 'compass' => '°'];
@@ -96,10 +96,19 @@ class Student extends Model
         foreach ($this->own_sensors ?? [] as $letter => $label) {
             $chosen = $this->own_looks[$letter] ?? [];
             $unit = $chosen['unit'] ?? (isset($chosen['look']) ? self::LOOK_UNITS[$chosen['look']] ?? null : self::NAME_UNITS[$label] ?? null);
+            $unit = $this->hasFiveOutputs($letter) ? 'OUT1 to OUT5' : $unit;
             $titles[$letter] = $unit ? "{$label} ({$unit})" : $label;
         }
 
         return $titles;
+    }
+
+    /** Five line sensors arrive in one number: OUT1 is worth 16 and OUT5 is worth 1. */
+    public function hasFiveOutputs(string $letter): bool
+    {
+        $look = $this->own_looks[$letter]['look'] ?? null;
+
+        return $look ? in_array($look, ['lines', 'road'], true) : ($this->own_sensors[$letter] ?? null) === 'Line sensors';
     }
 
     public static function newReturnCode(Workshop $workshop): string

@@ -1,6 +1,7 @@
 // The window where a student chooses the look of a card, and tells the page which numbers mean
 // empty and full (or dry and wet, near and far). It also holds the form to ask for a new sensor.
 
+import { seen } from './line.js';
 import { LOOKS, cleanUnit, guessLook, measureOf } from './looks.js';
 import { SCENES } from './look-scenes.js';
 
@@ -29,6 +30,8 @@ export class LookDialog {
         for (const button of document.querySelectorAll('[data-ask-sensor]')) button.addEventListener('click', () => this.#ask());
         $('request-form').addEventListener('submit', (event) => this.#send(event, request));
         for (const button of document.querySelectorAll('[data-close]')) button.addEventListener('click', () => button.closest('dialog').close());
+        $('line-right').addEventListener('click', () => this.#setLine(this.#card.choice.high ?? 1));
+        $('line-swap').addEventListener('click', () => this.#setLine(1 - (this.#card.choice.high ?? 1)));
         $('look-unit').addEventListener('change', () => this.#saveUnit());
         this.#box.addEventListener('close', () => {
             this.#saveUnit();
@@ -66,6 +69,10 @@ export class LookDialog {
         if ($('look-unit-help').textContent !== help) $('look-unit-help').textContent = help;
         $('look-unit').placeholder = automatic;
 
+        const { line } = LOOKS[look];
+        $('unit').hidden = Boolean(line);
+        $('line-ends').hidden = !line;
+        if (line) this.#refreshLine(card);
         $('ends').hidden = !HAS_ENDS(look);
         if (!HAS_ENDS(look)) return;
         const words = LOOKS[look].words;
@@ -83,6 +90,18 @@ export class LookDialog {
             : set[0] || set[1] ? `${set[0] ? choice.low : choice.high} means ${set[0] ? low : high}. Now set the other end.`
                 : `Not set yet, so the page uses ${card.scale.low} to ${card.scale.high}.`;
         if ($('ends-state').textContent !== state) $('ends-state').textContent = state;     // a screen reader reads each change
+    }
+
+    #setLine(high) {
+        this.#change({ low: 1 - high, high });
+    }
+
+    #refreshLine({ value, live, choice }) {
+        const on = value === null ? [] : seen(value, choice).flatMap((lit, i) => (lit ? [`OUT${i + 1}`] : []));
+        $('line-now').textContent = !live ? 'Connect your micro:bit to see the lights.' : on.length ? `On now: ${on.join(', ')}.` : 'No light is on now.';
+        $('line-right').disabled = $('line-swap').disabled = !live;
+        const state = choice.high === null ? 'Not checked yet.' : `Ready: your sensor gives ${choice.high} on the line.`;
+        if ($('line-state').textContent !== state) $('line-state').textContent = state;
     }
 
     #saveUnit() {
@@ -107,10 +126,14 @@ export class LookDialog {
         input.type = 'radio';
         input.name = 'look';
         input.value = look;
-        input.addEventListener('change', () => this.#change({ look }));
+        input.addEventListener('change', () => {
+            // Line sensors keep 0 or 1 as their ends, which means nothing to the other looks.
+            const other = LOOKS[look].line !== LOOKS[this.#card.look].line;
+            this.#change(other ? { look, low: null, high: null } : { look });
+        });
         [canvas.width, canvas.height] = [220, 176];
         canvas.setAttribute('aria-hidden', 'true');
-        SCENES[look](canvas.getContext('2d'), 220, 176, 0.62, 1.1, look === 'counter' ? 14 : 75);
+        SCENES[look](canvas.getContext('2d'), 220, 176, 0.62, 1.1, { counter: 14, lines: 4, road: 4 }[look] ?? 75);
         if (look === 'plain') {
             const pen = canvas.getContext('2d');
             pen.fillStyle = '#f4f7ff';

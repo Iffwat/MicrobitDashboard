@@ -19,7 +19,7 @@ class ReadingController extends Controller
 {
     private const MOST_AT_ONCE = 100;
 
-    private const MOST_SENSORS = 12;
+    private const MOST_SENSORS = 26;
 
     /** Readings for the chart: the last part of the recording, or all of it. */
     public function index(Request $request): JsonResponse

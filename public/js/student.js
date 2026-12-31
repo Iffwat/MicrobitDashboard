@@ -130,12 +130,7 @@ function showReading({ data: sent, takenAt }) {
         sound.show(data.S);
     }
     if ('P' in data && 'R' in data) showTilt(data.P, data.R);
-    for (const [letter, card] of ownCards) {
-        if (!(letter in data)) continue;
-        card.show(data[letter]);
-        showOwnValue(card);
-    }
-    looks.refresh();
+    showOwnValues(data);
     for (const [name, bit] of [['A', 1], ['B', 2]]) {
         if (!(data.B & bit)) continue;
         pressedUntil[name] = lastReadingAt + PRESS_SHOWN_MS;
@@ -143,6 +138,15 @@ function showReading({ data: sent, takenAt }) {
     }
     showButtons();
     showFreshness();
+}
+
+function showOwnValues(data) {
+    for (const [letter, card] of ownCards) {
+        if (!(letter in data)) continue;
+        card.show(data[letter]);
+        showOwnValue(card);
+    }
+    looks.refresh();
 }
 
 function showOwnValue(card) {
@@ -308,6 +312,7 @@ link.addEventListener('restart', () => {
     tracks.draw();
 });
 link.addEventListener('name', (event) => showOwnCard(event.detail));
+link.addEventListener('live', (event) => showOwnValues(own.translate(event.detail)));
 link.addEventListener('reading', (event) => showReading(event.detail));
 link.addEventListener('problem', (event) => showProblem(PROBLEMS[event.detail.code]));
 

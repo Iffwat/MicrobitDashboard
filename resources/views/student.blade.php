@@ -143,6 +143,7 @@
                 <li>To show a sensor, drag <b>show soil moisture value on dashboard</b> into <b>forever</b>. Choose your sensor from the list and add its number.</li>
                 <li>For a DHT11 or DHT22, drag <b>show DHT11 at pin P0 on dashboard</b> into <b>on start</b>. It shows the air temperature and the humidity, and needs no other extension.</li>
                 <li>For the compass, drag <b>show compass on dashboard</b> into <b>on start</b>. The first time, tilt your micro:bit until all its lights are on.</li>
+                <li>For a line sensor with five outputs, drag <b>show line sensors</b> into <b>on start</b> and choose the pins of OUT1 to OUT5.</li>
                 <li>Is your sensor not in the list, or do you have two of the same? Use the block with a name, such as <b>Tank 1</b>. You can change the picture on the card.</li>
                 <li>Download the program to your micro:bit. It scrolls its name, such as <b>vopet</b>. Then click <b>Connect micro:bit</b> on this page and choose that name.</li>
             </ol>
@@ -173,11 +174,20 @@
         <h2 id="look-title">How should it look?</h2>
         <p id="look-guess"></p>
         <div class="look-list" id="look-list" role="radiogroup" aria-labelledby="look-title"></div>
-        <div class="unit">
+        <div class="unit" id="unit">
             <label for="look-unit">Unit</label>
             <input id="look-unit" maxlength="8" autocomplete="off" aria-describedby="look-unit-help">
             <p id="look-unit-help"></p>
         </div>
+        <section class="ends" id="line-ends" hidden>
+            <h3>Are the right lights on?</h3>
+            <p>Hold the sensor over the black line. The lights above the line should be red. <span id="line-now"></span></p>
+            <div class="ends-buttons">
+                <button class="button plain" type="button" id="line-right">Yes, they are right</button>
+                <button class="button plain" type="button" id="line-swap">No, swap them</button>
+            </div>
+            <p class="ends-state" id="line-state" role="status"></p>
+        </section>
         <section class="ends" id="ends">
             <h3>Teach the page your sensor</h3>
             <p><span id="ends-now"></span> Put the sensor in each place, then press the button that fits.</p>
@@ -187,7 +197,7 @@
                 <button class="link" type="button" id="set-percent">It gives 0 to 100</button>
                 <button class="link" type="button" id="set-auto">Start again</button>
             </div>
-            <p id="ends-state" role="status"></p>
+            <p class="ends-state" id="ends-state" role="status"></p>
         </section>
         <div class="dialog-foot">
             <button class="link" type="button" data-ask-sensor>My sensor is not here</button>

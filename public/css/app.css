@@ -118,7 +118,7 @@ main > section { display: flex; flex-direction: column; gap: 18px; scroll-margin
 .card.own { min-height: 190px; }
 .card.own h3 { max-width: 60%; }
 .card.own .value { margin-bottom: 34px; }           /* room for the pictures that stand under the number */
-.card.own[data-look="compass"] .value, .card.own .value[data-size="medium"] { font-size: 34px; }
+.card.own:is([data-look="compass"], [data-look="lines"], [data-look="road"]) .value, .card.own .value[data-size="medium"] { font-size: 34px; }
 .card.own .value[data-size="small"] { font-size: 25px; }
 .card .dance { border-radius: 10px; }
 .own-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; margin: auto -8px -10px 0; font-size: 14px; }
@@ -310,7 +310,7 @@ dialog.wide { width: min(720px, calc(100vw - 32px)); max-height: calc(100vh - 32
 .unit p { margin: 0; color: var(--quiet); font-size: 15px; }
 .ends { margin-top: 24px; padding: 18px 20px; border-radius: 10px; background: var(--part); }
 .ends p { margin: 6px 0 12px; }
-.ends #ends-state { margin: 12px 0 0; color: var(--quiet); font-size: 15px; }
+.ends .ends-state { margin: 12px 0 0; color: var(--quiet); font-size: 15px; }
 .ends-buttons { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .dialog-foot { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; width: 100%; margin-top: 22px; }
 .request-form .field { width: 100%; }

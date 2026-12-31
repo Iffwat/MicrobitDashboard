@@ -60,6 +60,15 @@ class OwnLookTest extends TestCase
         $this->assertSame(900, $this->getJson('/readings')->json('looks.C.high'));
     }
 
+    public function test_the_csv_file_has_five_outputs_that_excel_keeps(): void
+    {
+        $this->student->update(['own_sensors' => ['A' => 'Line sensors']]);
+        Reading::query()->insert(['student_id' => $this->student->id, 'slot' => 1, 'taken_at' => now(), 'data' => '{"A":4}']);
+
+        $this->assertStringContainsString('"Line sensors (OUT1 to OUT5)"', $this->get('/readings.csv')->streamedContent());
+        $this->assertStringContainsString('"0 0 1 0 0"', $this->get('/readings.csv')->streamedContent());
+    }
+
     public function test_a_request_reaches_the_admin_and_stays_after_the_workshop(): void
     {
         $sensor = ['student' => $this->student->id, 'name' => 'pH <b>probe</b>', 'measures' => 'How sour water is', 'idea' => ''];

@@ -2,6 +2,7 @@
 //   state    { state, name }       state is idle, connecting, connected or lost
 //   reading  { count, data, takenAt, restarted, missing }
 //   name     { letter, label }     the student's own value on this board
+//   live     { U: 4 }             a change between two readings, only to show
 //   restart                        a board was chosen, so earlier names no longer count
 //   problem  { code, detail }      code is no-board, search-failed, wrong-program or connect-failed
 
@@ -124,6 +125,10 @@ export class MicrobitLink extends EventTarget {
         }
         if (message?.name && this.#version !== null) {
             this.#send('name', message.name);
+            return;
+        }
+        if (message?.live && this.#version !== null) {
+            this.#send('live', message.live);
             return;
         }
         if (!message || this.#version === null) {

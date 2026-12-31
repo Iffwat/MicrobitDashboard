@@ -1,6 +1,7 @@
 // The card of a value the student named: its number, a picture that follows it, and the button
 // to choose another picture.
 
+import { outputs, positionOf, seen, toNumber } from './line.js';
 import { LOOKS, amountOf, guessLook, measureOf, scaleOf, shareOf, wordOf } from './looks.js';
 import { SCENES } from './look-scenes.js';
 import { Swing } from './swing.js';
@@ -85,7 +86,7 @@ export class OwnCard {
 
     // What the card says: the number in its unit.
     get amount() {
-        return amountOf(this.value, this.measure, this.#choice);
+        return LOOKS[this.look].line ? outputs(this.value) : amountOf(this.value, this.measure, this.#choice);
     }
 
     choose(change) {
@@ -111,14 +112,14 @@ export class OwnCard {
         this.#number.dataset.size = length > 6 ? 'small' : length > 4 ? 'medium' : 'normal';
         // Until the page knows what empty and full mean, the button asks for it.
         const waiting = this.look === 'compass' && this.value === null;
-        const ready = !LOOKS[this.look].words || (this.#choice.low !== null && this.#choice.high !== null);
+        const ready = !(LOOKS[this.look].words || LOOKS[this.look].line) || (this.#choice.low !== null && this.#choice.high !== null);
         const text = ready ? 'Change look' : 'Set up';
         if (this.#button.textContent !== text) {
             this.#button.textContent = text;
             this.#button.setAttribute('aria-label', `${text}: ${this.label}`);
         }
         this.#button.hidden = waiting;
-        this.#word.textContent = waiting ? 'Tilt your micro:bit until all its lights are on.' : this.value === null ? '' : wordOf(this.look, shareOf(this.value, this.scale), this.value);
+        this.#word.textContent = waiting ? 'Tilt your micro:bit until all its lights are on.' : this.value === null ? '' : wordOf(this.look, shareOf(this.value, this.scale), this.value, this.#choice);
         this.#wake();
     }
 
@@ -130,7 +131,11 @@ export class OwnCard {
 
     // Both move the picture towards the value, and tell whether it is there.
     #slide(still, passed) {
-        const goal = this.value === null ? 0 : shareOf(this.value, this.scale);
+        let goal = this.value === null ? 0 : shareOf(this.value, this.scale);
+        if (LOOKS[this.look].line) {
+            const place = positionOf(seen(this.value ?? 0, this.#choice));
+            goal = place === null ? this.#share : (place + 2) / 4;      // a lost line stays where it was
+        }
         this.#share += (goal - this.#share) * (still ? 1 : 1 - Math.exp(-passed / 220));
         if (Math.abs(goal - this.#share) < 0.004) this.#share = goal;
         return this.#share === goal;
@@ -159,7 +164,7 @@ export class OwnCard {
         this.#pen.clearRect(0, 0, wide, high);
         this.#pen.save();
         this.#pen.globalAlpha = 1;
-        SCENES[this.look](this.#pen, wide, high, this.#share, this.#time, this.value ?? 0);
+        SCENES[this.look](this.#pen, wide, high, this.#share, this.#time, LOOKS[this.look].line ? toNumber(this.value === null ? [] : seen(this.value, this.#choice)) : this.value ?? 0);
         this.#pen.restore();
 
         const moves = !still && this.element.isConnected && (!arrived || (this.#live && !LOOKS[this.look].calm));

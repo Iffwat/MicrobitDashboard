@@ -49,7 +49,7 @@ class ReadingsCsv
             foreach ($students as $student) {
                 $letters = [...array_keys(self::COLUMNS), ...array_map(fn ($name) => self::letterOf($student, $name), $own), ...$extra];
                 foreach ($student->readings()->orderBy('slot')->lazy() as $reading) {
-                    fputcsv($out, [...($names ? [$student->nickname] : []), ...self::row($reading, $letters)], escape: '');
+                    fputcsv($out, [...($names ? [$student->nickname] : []), ...self::row($reading, $letters, $student)], escape: '');
                 }
             }
             fclose($out);
@@ -60,12 +60,17 @@ class ReadingsCsv
      * @param  list<string|null>  $letters
      * @return list<int|string>
      */
-    private static function row(Reading $reading, array $letters): array
+    private static function row(Reading $reading, array $letters, Student $student): array
     {
         $row = [$reading->taken_at->setTimezone(config('app.local_timezone'))->format('Y-m-d H:i:s')];
         foreach ($letters as $letter) {
             $value = $letter === null ? '' : ($reading->data[$letter] ?? '');
-            $row[] = $letter === 'B' ? (self::BUTTONS[$value] ?? '') : $value;
+            $row[] = match (true) {
+                $letter === 'B' => self::BUTTONS[$value] ?? '',
+                // With spaces, or Excel would turn 00100 into 100.
+                $letter !== null && $value !== '' && $student->hasFiveOutputs($letter) => implode(' ', str_split(sprintf('%05b', $value & 31))),
+                default => $value,
+            };
         }
 
         return $row;

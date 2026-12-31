@@ -1,6 +1,5 @@
 // The history section, on the student page and on the teacher's page for one student. Chart.js draws; history.js decides what to draw.
 
-import { directionOf } from './looks.js';
 import { allSensors, breaks, inUnits, linePoints, pressPoints, roomFor, summary, timeTicks } from './history.js';
 
 const COLOURS = ['#c98a12', '#4d9bff'];
@@ -144,7 +143,7 @@ export class HistoryChart {
             const found = summary(this.#readings, line.letter);
             const name = sensor.lines.length > 1 ? `${line.label}: ` : '';
             if (!found) return `No readings of ${line.label} in this time.`;
-            if (sensor.circle) return `Latest ${found.latest}${sensor.unit}, ${directionOf(found.latest).toLowerCase()}.`;
+            if (sensor.say) return `Latest: ${sensor.say(found.latest)}.`;
             return `${name}lowest ${found.lowest}${sensor.unit}, highest ${found.highest}${sensor.unit}, latest ${found.latest}${sensor.unit}.`;
         }).join(' ').replace(/^l/, 'L');
     }
@@ -202,10 +201,10 @@ export class HistoryChart {
                     afterBuildTicks: (axis) => {
                         if (buttons) axis.ticks = [{ value: 0 }, { value: 1 }];
                         else if (sensor.max === 255) axis.ticks = [0, 50, 100, 150, 200, 255].map((value) => ({ value }));
-                        else if (sensor.circle) axis.ticks = [0, 90, 180, 270, 360].map((value) => ({ value }));
+                        else if (sensor.ticks) axis.ticks = sensor.ticks.map(([value]) => ({ value })).sort((a, b) => a.value - b.value);
                         else if (sensor.max === 180) axis.ticks = [-180, -90, 0, 90, 180].map((value) => ({ value }));
                     },
-                    ticks: { color: INK, font: FONT, precision: sensor.own ? undefined : 0, callback: (value) => (buttons ? ['B', 'A'][value] : sensor.circle ? directionOf(value) : `${Number(value.toFixed(2))}${sensor.unit}`) },
+                    ticks: { color: INK, font: FONT, precision: sensor.own ? undefined : 0, callback: (value) => (buttons ? ['B', 'A'][value] : sensor.ticks ? sensor.ticks.find(([place]) => place === value)?.[1] ?? '' : `${Number(value.toFixed(2))}${sensor.unit}`) },
                     grid: { color: GRID }, border: { display: false },
                 },
             },
@@ -215,7 +214,7 @@ export class HistoryChart {
                     backgroundColor: '#060e2b', titleFont: FONT, bodyFont: FONT, padding: 10, displayColors: sensor.lines.length > 1,
                     callbacks: {
                         title: (items) => (items.length ? this.#time(items[0].raw.x, true) : ''),
-                        label: (item) => (buttons ? `Button ${item.dataset.label} pressed` : `${item.dataset.label}: ${item.raw.y}${sensor.unit}`),
+                        label: (item) => (buttons ? `Button ${item.dataset.label} pressed` : `${item.dataset.label}: ${sensor.say?.(item.raw.y) ?? `${item.raw.y}${sensor.unit}`}`),
                     },
                 },
                 breakZones: { zones },

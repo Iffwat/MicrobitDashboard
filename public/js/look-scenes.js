@@ -170,6 +170,70 @@ export const SCENES = {
         g.stroke();
     },
 
+    // `value` has a 1 for each sensor that sees the line, OUT1 first.
+    lines(g, w, h, share, time, value) {
+        const y = h - FOOT - 23;
+        block(g, 14, y - 20, w - 28, 40, 10, WELL);
+        g.font = '600 14px Oxanium, sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        for (let i = 0; i < 5; i++) {
+            const on = value & (16 >> i);
+            const x = 14 + (w - 28) * (i + 0.5) / 5;
+            g.save();
+            if (on) {
+                g.shadowColor = RED;
+                g.shadowBlur = 14;
+            }
+            circle(g, x, y, 14, on ? RED : OFF);
+            g.restore();
+            g.fillStyle = on ? '#2a0600' : '#b4c2ee';
+            g.fillText(i + 1, x, y + 1);
+        }
+    },
+
+    // What a driver on the robot would see: the line ahead, moving to the side as the robot leaves it.
+    road(g, w, h, share, time, value) {
+        const [wide, high] = [112, h - FOOT - 18];
+        const place = share * 4 - 2;
+        g.save();
+        g.translate(w - wide - 14, 14);
+        g.beginPath();
+        g.roundRect(0, 0, wide, high, 8);
+        g.clip();
+        g.fillStyle = WELL;
+        g.fillRect(0, 0, wide, high);
+        const [far, near, middle] = [24, high - 20, wide / 2];
+        const edge = (y) => 22 + (y - far) / (near - far) * 40;     // half the width of the floor
+        g.fillStyle = '#dfe5f5';
+        g.beginPath();
+        g.moveTo(middle - edge(far), far);
+        g.lineTo(middle + edge(far), far);
+        g.lineTo(middle + edge(near), near);
+        g.lineTo(middle - edge(near), near);
+        g.fill();
+        g.fillStyle = '#9fb0e0';
+        for (let i = 0; i < 4; i++) {
+            const y = far + ((time * 0.5 + i / 4) % 1) ** 2 * (near - far);
+            const long = 3 + (y - far) * 0.07;
+            for (const side of [-1, 1]) g.fillRect(middle + side * (edge(y) - 5) - 2, y, 4, long);
+        }
+        if (value) {
+            const [top, bend, foot] = [middle + place * 9, middle + place * 3, middle + place * 20];
+            g.fillStyle = '#10131f';
+            g.beginPath();
+            g.moveTo(top - 2.5, far);
+            g.quadraticCurveTo(bend - 6, (far + near) / 2, foot - 10, near);
+            g.lineTo(foot + 10, near);
+            g.quadraticCurveTo(bend + 6, (far + near) / 2, top + 2.5, far);
+            g.fill();
+        }
+        g.fillStyle = COPPER;
+        g.fillRect(0, near, wide, 20);
+        for (let i = 0; i < 5; i++) circle(g, middle + (i - 2) * 20, near + 10, 5, value & (16 >> i) ? RED : WELL);
+        g.restore();
+    },
+
     motion(g, w, h, share, time) {
         const base = h - FOOT;
         g.fillStyle = '#0e2059';

@@ -11,6 +11,7 @@ const GUESSES = {
     humidity: ['Humid', 'Humidity', 'humidty', 'Kelembapan', 'kelembapan udara', 'Lembap', 'Air humidity'],
     distance: ['Distance', 'distnce', 'Jarak', 'Ultrasonic', 'ultrasonik', 'Sonar cm', 'cm'],
     infrared: ['Infra red', 'infrared', 'IR', 'IR sensor 2', 'Halangan', 'Obstacle'],
+    lines: ['Line sensors'],
     motion: ['Motion', 'PIR', 'Pergerakan'],
     smoke: ['Smoke', 'Gas', 'MQ-2', 'MQ135', 'Asap', 'Air quality', 'Kualiti udara'],
     rain: ['Rain', 'Hujan'],
