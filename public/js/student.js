@@ -5,6 +5,7 @@ import { HistoryChart } from './history-chart.js';
 import { MicrobitLink } from './microbit-link.js';
 import { OwnSensors } from './own-sensors.js';
 import { Outbox, Sender, SlotMaker } from './recorder.js';
+import { loudnessWord, SoundCard } from './sound-bars.js';
 import { posture } from './tilt.js';
 import { Tracks } from './tracks.js';
 
@@ -33,6 +34,7 @@ const chart = new HistoryChart(page.zone, '/readings');
 const tracks = new Tracks($('bench'), $('stage'));
 const heat = new HeatCard($('card-T'), $('temperature-change'));
 const light = new LightCard($('card-L'));
+const sound = new SoundCard($('card-S'));
 let board3d = null;            // stays null when this browser cannot draw 3D
 let savedOnChart = null;
 let lastReadingAt = null;
@@ -102,7 +104,8 @@ function showReading({ data: sent, takenAt }) {
     }
     if ('S' in data) {
         showValue($('card-S'), 'sound', data.S);
-        showBar('sound-bar', data.S, 0, 255);
+        $('loudness-word').textContent = loudnessWord(data.S);
+        sound.show(data.S);
     }
     if ('P' in data && 'R' in data) showTilt(data.P, data.R);
     for (const card of document.querySelectorAll('[data-own]')) {
@@ -163,6 +166,7 @@ function showLive(live) {
     if (!live) {
         heat.rest();
         light.rest();
+        sound.rest();
     }
 }
 

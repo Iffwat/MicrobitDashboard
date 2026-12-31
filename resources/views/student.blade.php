@@ -71,8 +71,7 @@
                     <div class="card" id="card-S">
                         <h3>Sound</h3>
                         <div class="value" id="sound">--</div>
-                        <div class="bar" aria-hidden="true"><div id="sound-bar"></div></div>
-                        <div class="scale"><span>0 quiet</span><span>255 loud</span></div>
+                        <p class="change" id="loudness-word"></p>
                     </div>
                 </div>
 
