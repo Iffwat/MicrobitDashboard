@@ -139,7 +139,8 @@
                 <li>Open <a href="https://makecode.microbit.org" target="_blank" rel="noopener">makecode.microbit.org</a> and click <b>New Project</b>.</li>
                 <li>Click <b>Extensions</b>, paste <code>https://github.com/Iffwat/iot-Dashboard</code> into the search box and press Enter. Choose <b>iot-dashboard</b>. If MakeCode asks to remove Radio, agree.</li>
                 <li>From <b>IoT Dashboard</b>, drag <b>start IoT dashboard</b> into <b>on start</b>.</li>
-                <li>To show a number of your own, drag <b>show value on dashboard</b> into <b>forever</b>. Type a name, such as Soil, and add your number. The page chooses a picture from the name, and you can change it on the card.</li>
+                <li>To show a sensor, drag <b>show soil moisture value on dashboard</b> into <b>forever</b>. Choose your sensor from the list and add its number.</li>
+                <li>Is your sensor not in the list, or do you have two of the same? Use the block with a name, such as <b>Tank 1</b>. You can change the picture on the card.</li>
                 <li>Download the program to your micro:bit. It scrolls its name, such as <b>vopet</b>. Then click <b>Connect micro:bit</b> on this page and choose that name.</li>
             </ol>
             <p class="note">Is there no picture for your sensor? <button class="link" type="button" data-ask-sensor>Ask for a new sensor</button></p>

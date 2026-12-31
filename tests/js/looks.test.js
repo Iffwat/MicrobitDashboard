@@ -24,6 +24,13 @@ test('names in English and Malay, with small mistakes', () => {
     for (const [look, names] of Object.entries(GUESSES)) for (const name of names) assert.equal(guessLook(name), look, name);
 });
 
+// The names that the "show (sensor) value" block of the MakeCode extension sends.
+test('every sensor in the extension gets its own picture', () => {
+    const names = ['Soil moisture', 'Water level', 'Air temperature', 'Air humidity', 'Distance', 'Infrared', 'Motion', 'Gas and smoke', 'Rain', 'Light sensor', 'Heart rate', 'Counter'];
+    assert.deepEqual(names.map(guessLook), ['soil', 'water', 'temperature', 'humidity', 'distance', 'infrared', 'motion', 'smoke', 'rain', 'light', 'heart', 'counter']);
+    assert.ok(names.every((name) => name.length <= 16));
+});
+
 test('every look has a picture, and the server knows the same looks', () => {
     assert.deepEqual(Object.keys(SCENES).sort(), Object.keys(LOOKS).sort());
     const server = /LOOKS = \[(.+?)\]/s.exec(readFileSync(new URL('../../app/Models/Student.php', import.meta.url), 'utf8'))[1].match(/\w+/g);
