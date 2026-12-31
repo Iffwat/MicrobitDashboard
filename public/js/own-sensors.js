@@ -4,7 +4,7 @@
 // own here, and that letter never changes meaning.
 
 const BOARD_LETTERS = 'WXYZ';
-export const OWN_LETTERS = 'ACDEFGHIJK';
+export const OWN_LETTERS = 'ACDEFGHIJKMNOQUVWXYZ';
 
 export class OwnSensors {
     #names;             // this student's letters: { A: 'Soil' }
@@ -16,6 +16,10 @@ export class OwnSensors {
 
     get names() {
         return { ...this.#names };
+    }
+
+    get full() {
+        return Object.keys(this.#names).length >= OWN_LETTERS.length;
     }
 
     // The board starts again, perhaps with another program.

@@ -35,7 +35,7 @@ class OwnSensorsTest extends TestCase
         $student = Student::factory()->create();
         $this->travel(1)->hours();
         $this->send($student, ['A' => 'Soil'], ['A' => 1], 10);
-        $this->send($student, ['A' => 'Steps', 'C' => 'Steps', 'T' => 'Mine', 'D' => '=1+1', 'E' => str_repeat('x', 17), 'F' => ['x'], 'W' => 'No'], ['C' => 2]);
+        $this->send($student, ['A' => 'Steps', 'C' => 'Steps', 'T' => 'Mine', 'D' => '=1+1', 'E' => str_repeat('x', 17), 'F' => ['x'], 'S' => 'No'], ['C' => 2]);
 
         $this->assertSame(['A' => 'Soil', 'C' => 'Steps'], $student->fresh()->own_sensors);
     }

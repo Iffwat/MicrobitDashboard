@@ -107,7 +107,7 @@ main > section { display: flex; flex-direction: column; gap: 18px; scroll-margin
 .stage-view canvas { position: absolute; inset: 0; }
 #posture { padding: 0 16px 18px; font: 600 24px/1.3 var(--display); text-align: center; }
 .bench[data-live="no"] #posture { color: var(--quiet); }
-.own-cards { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 240px)); gap: 18px; justify-content: center; }
+.own-cards { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 254px)); gap: 18px; justify-content: center; }
 .own-cards:empty { display: none; }
 
 .card { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 16px 20px; border-radius: 10px; background: var(--card, var(--part)); }
@@ -115,6 +115,16 @@ main > section { display: flex; flex-direction: column; gap: 18px; scroll-margin
 .card .dance { position: absolute; inset: 0; width: 100%; height: 100%; }
 .card .effect { position: absolute; top: -56px; left: -56px; width: calc(100% + 112px); height: calc(100% + 112px); pointer-events: none; }
 #live h2 { position: relative; z-index: 2; }
+.card.own { min-height: 190px; }
+.card.own h3 { max-width: 60%; }
+.card.own .value { margin-bottom: 34px; }           /* room for the pictures that stand under the number */
+.card.own .value[data-size="medium"] { font-size: 34px; }
+.card.own .value[data-size="small"] { font-size: 25px; }
+.card .dance { border-radius: 10px; }
+.own-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; margin: auto -8px -10px 0; font-size: 14px; }
+.look-word { font-weight: 500; }
+.look-button { flex: none; min-height: 40px; padding: 0 10px; border: 0; border-radius: 6px; background: rgba(7, 18, 54, .55); color: var(--gold); font: 500 13px var(--text); cursor: pointer; }
+.look-button:hover { background: var(--well); color: var(--gold-bright); }
 .change { margin-top: -4px; color: var(--quiet); font-size: 13px; }
 #card-T:not([data-heat="none"]) :is(.change, .scale) { color: var(--print); }
 #card-T .bar { background: rgba(130, 155, 235, .3); }
@@ -163,7 +173,7 @@ main > section { display: flex; flex-direction: column; gap: 18px; scroll-margin
     .bench { grid-template-columns: 1fr 1fr; gap: 18px; }
     .stage { grid-column: 1 / -1; grid-row: 1; min-height: 360px; }
     .tracks { display: none; }
-    .own-cards { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+    .own-cards { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
 }
 @media (max-width: 560px) {
     .bench { grid-template-columns: 1fr; }
@@ -285,6 +295,24 @@ td:first-child { white-space: normal; min-width: 160px; }
 
 dialog { width: min(480px, calc(100vw - 32px)); padding: 30px; border: 2px solid var(--copper); border-radius: 10px; background: var(--mask); color: var(--print); }
 dialog::backdrop { background: rgba(4, 9, 28, .78); }
+dialog.wide { width: min(720px, calc(100vw - 32px)); max-height: calc(100vh - 32px); }
+.look-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
+.look-option { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 6px 6px 8px; border: 2px solid var(--line); border-radius: 8px; font-size: 14px; text-align: center; cursor: pointer; }
+.look-option canvas { width: 100%; border-radius: 4px; background: var(--part); }
+.look-option input { position: absolute; opacity: 0; }
+.look-option:hover { border-color: var(--gold); }
+.look-option:has(:checked) { border-color: var(--gold); background: var(--gold); color: var(--on-gold); font-weight: 600; }
+.look-option:has(:focus-visible) { outline: 3px solid #8fb4ff; outline-offset: 3px; }
+.ends { margin-top: 24px; padding: 18px 20px; border-radius: 10px; background: var(--part); }
+.ends p { margin: 6px 0 12px; }
+.ends #ends-state { margin: 12px 0 0; color: var(--quiet); font-size: 15px; }
+.ends-buttons { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.dialog-foot { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; width: 100%; margin-top: 22px; }
+.request-form .field { width: 100%; }
+.request-form { margin-top: 20px; }
+.request-form p { margin: 0; }
+.alert:empty { display: none; }
+button.link { min-height: 44px; padding: 0; border: 0; background: none; color: var(--gold); font: 500 15px var(--text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 dialog p { margin: 14px 0 22px; }
 dialog form { display: flex; flex-wrap: wrap; gap: 12px; }
 .big-code { width: min(1100px, calc(100vw - 32px)); text-align: center; }

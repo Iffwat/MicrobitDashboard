@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { LOOKS, guessLook, scaleOf, shareOf, wordOf } from '../../public/js/looks.js';
+import { SCENES } from '../../public/js/look-scenes.js';
+
+const GUESSES = {
+    soil: ['Soil', 'soil moisture', 'SOIL MOSTURE', 'Tanah', 'kelembapan tanah', 'My plant', 'pokok bunga', 'soilmoisture1', 'Mositure soil'],
+    water: ['Water level', 'WATER', 'Air', 'Paras air', 'tangki 2', 'Tank', 'Banjir', 'water_level'],
+    temperature: ['Temp', 'Suhu bilik', 'Temprature', 'roomtemp', 'Suhu tanah', 'soil temp', 'Room temperature', 'DHT11', 'Air temp', 'water temp'],
+    humidity: ['Humid', 'Humidity', 'humidty', 'Kelembapan', 'kelembapan udara', 'Lembap', 'Air humidity'],
+    distance: ['Distance', 'distnce', 'Jarak', 'Ultrasonic', 'ultrasonik', 'Sonar cm', 'cm'],
+    infrared: ['Infra red', 'infrared', 'IR', 'IR sensor 2', 'Halangan', 'Obstacle'],
+    motion: ['Motion', 'PIR', 'Pergerakan'],
+    smoke: ['Smoke', 'Gas', 'MQ-2', 'MQ135', 'Asap', 'Air quality', 'Kualiti udara'],
+    rain: ['Rain', 'Hujan'],
+    light: ['Light', 'LDR', 'Cahaya'],
+    heart: ['Heart rate', 'BPM', 'Nadi'],
+    counter: ['Steps', 'Langkah', 'Lap count'],
+    plain: ['My robot eye', 'abc', 'Right wheel', 'Speed', 'Fan', 'Chair', '42', 'Ali', 'Nadia', 'Train', 'battery level', 'sound level', 'level 2', 'Water pump', 'Tank game', 'Tempat 1', 'Air pressure'],
+};
+
+test('names in English and Malay, with small mistakes', () => {
+    for (const [look, names] of Object.entries(GUESSES)) for (const name of names) assert.equal(guessLook(name), look, name);
+});
+
+test('every look has a picture, and the server knows the same looks', () => {
+    assert.deepEqual(Object.keys(SCENES).sort(), Object.keys(LOOKS).sort());
+    const server = /LOOKS = \[(.+?)\]/s.exec(readFileSync(new URL('../../app/Models/Student.php', import.meta.url), 'utf8'))[1].match(/\w+/g);
+    assert.deepEqual(server.sort(), Object.keys(LOOKS).sort());
+});
+
+test('the scale grows until the student sets it', () => {
+    assert.deepEqual(scaleOf('water', {}, 60), { low: 0, high: 1023 });
+    assert.deepEqual(scaleOf('humidity', {}, 60), { low: 0, high: 100 });
+    assert.deepEqual(scaleOf('water', {}, 480), { low: 0, high: 1023 });
+    assert.deepEqual(scaleOf('water', {}, 4000), { low: 0, high: 4000 });
+    assert.deepEqual(scaleOf('infrared', {}, 1), { low: 0, high: 1 });
+    assert.deepEqual(scaleOf('water', { low: 12, high: 610 }, 480), { low: 12, high: 610 });
+});
+
+test('also right for sensors that count backwards', () => {
+    assert.equal(shareOf(800, { low: 800, high: 300 }), 0);
+    assert.equal(shareOf(300, { low: 800, high: 300 }), 1);
+    assert.equal(shareOf(550, { low: 800, high: 300 }), 0.5);
+    assert.equal(shareOf(900, { low: 800, high: 300 }), 0);
+    assert.equal(shareOf(5, { low: 5, high: 5 }), 0);
+});
+
+test('words for the value', () => {
+    assert.equal(wordOf('water', 0.1), 'Empty');
+    assert.equal(wordOf('water', 0.5), 'Half full');
+    assert.equal(wordOf('soil', 0.9), 'Wet');
+    assert.equal(wordOf('infrared', 1), 'Detected');
+    assert.equal(wordOf('counter', 0.4, 12), '');
+});

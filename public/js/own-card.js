@@ -1,0 +1,136 @@
+// The card of a value the student named: its number, a picture that follows it, and the button
+// to choose another picture.
+
+import { LOOKS, guessLook, scaleOf, shareOf, wordOf } from './looks.js';
+import { SCENES } from './look-scenes.js';
+
+const FRAME_MS = 32;        // 30 pictures a second are enough here
+
+const make = (name, className, text = '') => {
+    const part = document.createElement(name);
+    part.className = className;
+    part.textContent = text;
+    return part;
+};
+
+export class OwnCard {
+    element = make('div', 'card own');
+    letter;
+    label;
+    value = null;
+    #choice;                    // { look, low, high }, each null until the student sets it
+    #number = make('div', 'value', '--');
+    #word = make('span', 'look-word');
+    #button = make('button', 'look-button');
+    #canvas = make('canvas', 'dance');
+    #pen = this.#canvas.getContext('2d');
+    #largest = 0;
+    #share = 0;
+    #time = Math.random() * 10;
+    #live = false;
+    #frame = null;
+    #last = 0;
+    #still = matchMedia('(prefers-reduced-motion: reduce)');
+
+    constructor({ letter, label, choice, onChange }) {
+        this.letter = letter;
+        this.label = label;
+        this.#choice = { look: null, low: null, high: null, ...choice };
+        this.element.dataset.own = letter;
+        this.#canvas.setAttribute('aria-hidden', 'true');
+        this.#button.type = 'button';
+        this.#button.addEventListener('click', () => onChange(this));
+        const foot = make('div', 'own-foot');
+        foot.append(this.#word, this.#button);
+        this.element.append(this.#canvas, make('h3', '', label), this.#number, foot);
+        new ResizeObserver(() => {
+            const sharp = Math.min(window.devicePixelRatio, 2);
+            this.#canvas.width = this.element.offsetWidth * sharp;
+            this.#canvas.height = this.element.offsetHeight * sharp;
+            this.#pen.setTransform(sharp, 0, 0, sharp, 0, 0);
+            this.#wake();
+        }).observe(this.element);
+        this.#dress();
+    }
+
+    get live() {
+        return this.#live;
+    }
+
+    get number() {
+        return this.#number;
+    }
+
+    get choice() {
+        return { ...this.#choice };
+    }
+
+    get look() {
+        return this.#choice.look ?? guessLook(this.label);
+    }
+
+    get scale() {
+        return scaleOf(this.look, this.#choice, this.#largest);
+    }
+
+    choose(change) {
+        Object.assign(this.#choice, change);
+        this.#dress();
+    }
+
+    show(value) {
+        this.value = value;
+        this.#number.dataset.size = String(value).length > 6 ? 'small' : String(value).length > 4 ? 'medium' : 'normal';
+        this.#largest = Math.max(this.#largest, value);
+        this.#live = true;
+        this.#dress();
+    }
+
+    rest() {
+        this.#live = false;
+        this.#wake();
+    }
+
+    #dress() {
+        this.element.dataset.look = this.look;
+        // Until the page knows what empty and full mean, the button asks for it.
+        const ready = !LOOKS[this.look].words || (this.#choice.low !== null && this.#choice.high !== null);
+        const text = ready ? 'Change look' : 'Set up';
+        if (this.#button.textContent !== text) {
+            this.#button.textContent = text;
+            this.#button.setAttribute('aria-label', `${text}: ${this.label}`);
+        }
+        this.#word.textContent = this.value === null ? '' : wordOf(this.look, shareOf(this.value, this.scale), this.value);
+        this.#wake();
+    }
+
+    #wake() {
+        if (this.#frame) return;
+        this.#last = performance.now();
+        this.#frame = requestAnimationFrame((now) => this.#draw(now));
+    }
+
+    #draw(now) {
+        const passed = now - this.#last;
+        if (passed < FRAME_MS && passed > 0) {
+            this.#frame = requestAnimationFrame((next) => this.#draw(next));
+            return;
+        }
+        this.#last = now;
+        const goal = this.value === null ? 0 : shareOf(this.value, this.scale);
+        const still = this.#still.matches;
+        if (!still) this.#time += Math.min(0.1, passed / 1000);
+        this.#share += (goal - this.#share) * (still ? 1 : 1 - Math.exp(-passed / 220));
+        if (Math.abs(goal - this.#share) < 0.004) this.#share = goal;
+
+        const [wide, high] = [this.element.offsetWidth, this.element.offsetHeight];
+        this.#pen.clearRect(0, 0, wide, high);
+        this.#pen.save();
+        this.#pen.globalAlpha = 1;
+        SCENES[this.look](this.#pen, wide, high, this.#share, this.#time, this.value ?? 0);
+        this.#pen.restore();
+
+        const moves = !still && this.element.isConnected && (this.#share !== goal || (this.#live && !LOOKS[this.look].calm));
+        this.#frame = moves ? requestAnimationFrame((next) => this.#draw(next)) : null;
+    }
+}

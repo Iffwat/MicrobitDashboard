@@ -3,6 +3,8 @@
 import { HeatCard, LightCard } from './card-effects.js';
 import { HistoryChart } from './history-chart.js';
 import { MicrobitLink } from './microbit-link.js';
+import { LookDialog } from './look-dialog.js';
+import { OwnCard } from './own-card.js';
 import { OwnSensors } from './own-sensors.js';
 import { Outbox, Sender, SlotMaker } from './recorder.js';
 import { loudnessWord, SoundCard } from './sound-bars.js';
@@ -29,12 +31,24 @@ const clockOffset = Number(page.serverNow) - Date.now();
 const slots = new SlotMaker();
 const outbox = new Outbox(`readings:${page.student}`);
 const own = new OwnSensors(JSON.parse(page.ownNames));
+const ownLooks = JSON.parse(page.ownLooks);       // { A: { look: 'water', low: 3, high: 610 } }
+const ownCards = new Map();
+const unsavedLooks = new Set();
+let savingLooks = false;
 const pressedUntil = { A: 0, B: 0 };
 const chart = new HistoryChart(page.zone, '/readings');
 const tracks = new Tracks($('bench'), $('stage'));
 const heat = new HeatCard($('card-T'), $('temperature-change'));
 const light = new LightCard($('card-L'));
 const sound = new SoundCard($('card-S'));
+const looks = new LookDialog({
+    onChoice: (card) => {
+        ownLooks[card.letter] = card.choice;
+        unsavedLooks.add(card.letter);
+        saveLooks();
+    },
+    request: (sensor) => send('POST', '/sensor-requests', sensor),
+});
 let board3d = null;            // stays null when this browser cannot draw 3D
 let savedOnChart = null;
 let lastReadingAt = null;
@@ -108,9 +122,12 @@ function showReading({ data: sent, takenAt }) {
         sound.show(data.S);
     }
     if ('P' in data && 'R' in data) showTilt(data.P, data.R);
-    for (const card of document.querySelectorAll('[data-own]')) {
-        if (card.dataset.own in data) showValue(card, card.querySelector('.value'), data[card.dataset.own]);
+    for (const [letter, card] of ownCards) {
+        if (!(letter in data)) continue;
+        showValue(card.element, card.number, data[letter]);
+        card.show(data[letter]);
     }
+    looks.refresh();
     for (const [name, bit] of [['A', 1], ['B', 2]]) {
         if (!(data.B & bit)) continue;
         pressedUntil[name] = lastReadingAt + PRESS_SHOWN_MS;
@@ -123,18 +140,39 @@ function showReading({ data: sent, takenAt }) {
 // A card for a value the student named with the "show value" block.
 function showOwnCard({ letter: boardLetter, label: text }) {
     const named = own.learn(boardLetter, text);
-    if (!named || document.querySelector(`[data-own="${named.letter}"]`)) return;
-    const card = document.createElement('div');
-    const title = document.createElement('h3');
-    const value = document.createElement('div');
-    card.className = 'card own';
-    card.dataset.own = named.letter;
-    title.textContent = named.label;
-    value.className = 'value';
-    value.textContent = '--';
-    card.append(title, value);
-    $('own-cards').append(card);
+    if (!named && own.full) showProblem(`There is no room for "${text}", because you have used 20 different names. Use one of your earlier names in the program.`);
+    if (!named || ownCards.has(named.letter)) return;
+    const card = new OwnCard({ ...named, choice: ownLooks[named.letter], onChange: (chosen) => looks.open(chosen) });
+    ownCards.set(named.letter, card);
+    $('own-cards').append(card.element);
     tracks.draw();
+}
+
+// Remembers the looks on the server, so they are there after a refresh. Saves one at a time, so
+// an old choice cannot arrive after a newer one. After a failure, the timer below tries again.
+async function saveLooks() {
+    if (savingLooks) return;
+    savingLooks = true;
+    while (unsavedLooks.size) {
+        const [letter] = unsavedLooks;
+        unsavedLooks.delete(letter);
+        const status = await send('PUT', '/own-looks', { letter, label: own.names[letter], ...ownLooks[letter] }).catch(() => 0);
+        if (status === 0 || status >= 500) {
+            unsavedLooks.add(letter);
+            break;
+        }
+    }
+    savingLooks = false;
+}
+
+async function send(method, address, body) {
+    const response = await fetch(address, {
+        method,
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': page.csrf },
+        body: JSON.stringify({ student: Number(page.student), ...body }),
+        signal: AbortSignal.timeout(15000),
+    });
+    return response.status;
 }
 
 // Rings of light spread out from a button. A button that is held sends new ones with every reading.
@@ -184,6 +222,8 @@ function showLive(live) {
         heat.rest();
         light.rest();
         sound.rest();
+        for (const card of ownCards.values()) card.rest();
+        looks.refresh();
     }
 }
 
@@ -249,7 +289,9 @@ link.addEventListener('state', (event) => showState(event.detail));
 link.addEventListener('restart', () => {
     heat.restart();
     own.forgetBoard();
-    for (const card of document.querySelectorAll('[data-own]')) card.remove();
+    looks.close();
+    for (const card of ownCards.values()) card.element.remove();
+    ownCards.clear();
     tracks.draw();
 });
 link.addEventListener('name', (event) => showOwnCard(event.detail));
@@ -267,6 +309,7 @@ window.addEventListener('beforeunload', (event) => {
 });
 
 window.addEventListener('online', () => sender.now());
+setInterval(saveLooks, 10000);
 window.addEventListener('pagehide', () => keep(slots.finish()));
 
 setInterval(() => {

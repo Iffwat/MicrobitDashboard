@@ -6,7 +6,7 @@
     <script type="module" src="{{ asset('js/student.js') }}"></script>
 </head>
 <body data-student="{{ $student->id }}" data-server-now="{{ $serverNow }}" data-saved="{{ $savedCount }}"
-      data-open="{{ $workshop->isOpen() ? 'yes' : 'no' }}" data-csrf="{{ csrf_token() }}" data-own-names="{{ json_encode($student->own_sensors ?? (object) []) }}" data-zone="{{ config('app.local_timezone') }}">
+      data-open="{{ $workshop->isOpen() ? 'yes' : 'no' }}" data-csrf="{{ csrf_token() }}" data-own-names="{{ json_encode($student->own_sensors ?? (object) []) }}" data-own-looks="{{ json_encode($student->own_looks ?: (object) []) }}" data-zone="{{ config('app.local_timezone') }}">
     <header class="site-header">
         <div class="wrap header-row">
             <div>
@@ -139,9 +139,10 @@
                 <li>Open <a href="https://makecode.microbit.org" target="_blank" rel="noopener">makecode.microbit.org</a> and click <b>New Project</b>.</li>
                 <li>Click <b>Extensions</b>, paste <code>https://github.com/Iffwat/iot-Dashboard</code> into the search box and press Enter. Choose <b>iot-dashboard</b>. If MakeCode asks to remove Radio, agree.</li>
                 <li>From <b>IoT Dashboard</b>, drag <b>start IoT dashboard</b> into <b>on start</b>.</li>
-                <li>To show a number of your own, drag <b>show value on dashboard</b> into <b>forever</b>. Type a name, such as Soil, and add your number.</li>
+                <li>To show a number of your own, drag <b>show value on dashboard</b> into <b>forever</b>. Type a name, such as Soil, and add your number. The page chooses a picture from the name, and you can change it on the card.</li>
                 <li>Download the program to your micro:bit. It scrolls its name, such as <b>vopet</b>. Then click <b>Connect micro:bit</b> on this page and choose that name.</li>
             </ol>
+            <p class="note">Is there no picture for your sensor? <button class="link" type="button" data-ask-sensor>Ask for a new sensor</button></p>
             @if ($starterReady)
                 <h3>Or use the ready-made program</h3>
                 <ol class="steps">
@@ -153,5 +154,45 @@
             @endif
         </section>
     </main>
+
+    <dialog id="look-dialog" class="wide" aria-labelledby="look-title">
+        <h2 id="look-title">How should it look?</h2>
+        <p id="look-guess"></p>
+        <div class="look-list" id="look-list" role="radiogroup" aria-labelledby="look-title"></div>
+        <section class="ends" id="ends">
+            <h3>Teach the page your sensor</h3>
+            <p><span id="ends-now"></span> Put the sensor in each place, then press the button that fits.</p>
+            <div class="ends-buttons">
+                <button class="button plain" type="button" id="set-low"></button>
+                <button class="button plain" type="button" id="set-high"></button>
+                <button class="link" type="button" id="set-percent">It gives 0 to 100</button>
+                <button class="link" type="button" id="set-auto">Start again</button>
+            </div>
+            <p id="ends-state" role="status"></p>
+        </section>
+        <div class="dialog-foot">
+            <button class="link" type="button" data-ask-sensor>My sensor is not here</button>
+            <button class="button" type="button" data-close>Done</button>
+        </div>
+    </dialog>
+
+    <dialog id="request-dialog" aria-labelledby="request-title">
+        <h2 id="request-title">Ask for a new sensor</h2>
+        <form id="request-form" class="request-form" novalidate>
+            <div class="field"><label for="request-name">Name of the sensor</label><input id="request-name" maxlength="40" autocomplete="off"></div>
+            <div class="field"><label for="request-measures">What does it measure?</label><input id="request-measures" maxlength="120" autocomplete="off"></div>
+            <div class="field"><label for="request-idea">How should the card look? (optional)</label><input id="request-idea" maxlength="200" autocomplete="off"></div>
+            <p class="hint">Don't write your own name here. Requests are deleted after 30 days.</p>
+            <p class="alert" id="request-problem" role="alert"></p>
+            <div class="dialog-foot">
+                <button class="button plain" type="button" data-close>Cancel</button>
+                <button class="button" id="request-send">Send request</button>
+            </div>
+        </form>
+        <div id="request-done" hidden>
+            <p id="request-sent">Request sent. Until the new picture is ready, your card can use one of the others or show only the number.</p>
+            <button class="button" type="button" data-close aria-describedby="request-sent">Close</button>
+        </div>
+    </dialog>
 </body>
 </html>

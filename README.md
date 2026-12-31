@@ -84,3 +84,7 @@ A counter that goes up every half second, then temperature (°C), light (0 to 25
 ## The 3D board
 
 `public/js/board-3d.js` draws the board, and `public/js/tilt.js` works out how it is turned from the two tilt angles. `public/vendor/three` holds only the parts of three.js 0.188.0 that the board uses, packed with esbuild, so there is no build step here. A browser that cannot draw 3D shows a flat board.
+
+## Pictures for the students' own sensors
+
+`public/js/looks.js` guesses a picture from the name a student typed, in English and Malay. To add a sensor, add it to `LOOKS` and `NAMES` there, draw it in `public/js/look-scenes.js`, and add its key to `Student::LOOKS`. A test checks that the three lists match. Students can ask for a new sensor on their page, and the admin reads the requests under **Sensor requests**.

@@ -12,6 +12,7 @@
             @if (auth()->user()->isAdmin())
                 <a href="{{ route('admin.teachers') }}" @if (request()->routeIs('admin.teachers')) aria-current="page" @endif>Teachers</a>
                 <a href="{{ route('admin.workshops') }}" @if (request()->routeIs('admin.workshops')) aria-current="page" @endif>All workshops</a>
+                <a href="{{ route('admin.requests') }}" @if (request()->routeIs('admin.requests')) aria-current="page" @endif>Sensor requests</a>
             @endif
             <a href="{{ route('account') }}" @if (request()->routeIs('account')) aria-current="page" @endif>Password</a>
         </nav>

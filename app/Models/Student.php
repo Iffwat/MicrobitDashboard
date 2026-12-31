@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['nickname', 'return_code', 'microbit_name', 'own_sensors'])]
+#[Fillable(['nickname', 'return_code', 'microbit_name', 'own_sensors', 'own_looks'])]
 class Student extends Model
 {
     /** @use HasFactory<StudentFactory> */
@@ -32,12 +32,15 @@ class Student extends Model
     public const NICKNAME_RULES = ['required', 'string', 'max:20', 'regex:/^[\pL\pN][\pL\pM\pN \'._-]*$/u'];
 
     /** Letters for the student's own values. T, L, S, P, R and B belong to the built-in sensors. */
-    private const OWN_LETTERS = 'ACDEFGHIJK';
+    public const OWN_LETTERS = 'ACDEFGHIJKMNOQUVWXYZ';
+
+    /** The pictures a card of an own value can have. The same list is in public/js/looks.js. */
+    public const LOOKS = ['soil', 'water', 'temperature', 'humidity', 'distance', 'infrared', 'motion', 'smoke', 'rain', 'light', 'heart', 'counter', 'plain'];
 
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['own_sensors' => 'array'];
+        return ['own_sensors' => 'array', 'own_looks' => 'array'];
     }
 
     /**

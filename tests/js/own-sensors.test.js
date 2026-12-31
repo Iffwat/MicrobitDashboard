@@ -27,7 +27,7 @@ test('names are cleaned, and there is a limit', () => {
     assert.equal(own.learn('W', '=<b>Soil</b>  %').label, 'bSoil/b %');
     assert.equal(own.learn('W', '***'), null);
     assert.equal(own.learn('T', 'Mine'), null);
-    for (let n = 0; n < 9; n++) assert.ok(own.learn('W', `Name ${n}`));
+    for (let n = 0; n < 19; n++) assert.ok(own.learn('W', `Name ${n}`));
     assert.equal(own.learn('W', 'One more'), null);
 });
 

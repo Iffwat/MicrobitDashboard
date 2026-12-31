@@ -29,10 +29,13 @@ export class Tracks {
         this.#lines.clear();
         const origin = this.#bench.getBoundingClientRect();
         const stage = this.#stage.getBoundingClientRect();
-        const cards = [...this.#bench.querySelectorAll('.card')].map((card) => ({ card, box: card.getBoundingClientRect() }));
-        const left = cards.filter(({ box }) => box.right <= stage.left);
-        const right = cards.filter(({ box }) => box.left >= stage.right);
-        const below = cards.filter(({ box }) => box.top >= stage.bottom && left.length > 0);     // not on a phone, where the cards are stacked
+        const cards = (place) => [...this.#bench.querySelectorAll(`${place} .card`)].map((card) => ({ card, box: card.getBoundingClientRect() }));
+        const beside = cards('.column');
+        const left = beside.filter(({ box }) => box.right <= stage.left);
+        const right = beside.filter(({ box }) => box.left >= stage.right);
+        // Only the first row, because a track to a second row would cross the cards above it. None on
+        // a phone, where all the cards are stacked.
+        const below = left.length ? cards('.own-cards').filter(({ box }, i, all) => box.top < all[0].box.bottom) : [];
 
         left.forEach(({ card, box }, i) => this.#side(card, stage.left - origin.left, box.right - origin.left, stage, box, origin, i, left.length));
         right.forEach(({ card, box }, i) => this.#side(card, stage.right - origin.left, box.left - origin.left, stage, box, origin, i, right.length));

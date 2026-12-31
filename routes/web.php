@@ -2,10 +2,13 @@
 
 use App\Http\Controllers\JoinController;
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\OwnLookController;
 use App\Http\Controllers\ReadingController;
+use App\Http\Controllers\SensorRequestController;
 use App\Http\Controllers\StudentPageController;
 use App\Http\Controllers\TeacherDataController;
 use App\Livewire\Account;
+use App\Livewire\AdminRequests;
 use App\Livewire\AdminTeachers;
 use App\Livewire\AdminWorkshops;
 use App\Livewire\ClassScreen;
@@ -21,6 +24,8 @@ Route::get('/student', StudentPageController::class)->name('student');
 Route::get('/readings', [ReadingController::class, 'index'])->name('readings.index');
 Route::get('/readings.csv', [ReadingController::class, 'csv'])->name('readings.csv');
 Route::post('/readings', [ReadingController::class, 'store'])->name('readings.store');
+Route::put('/own-looks', OwnLookController::class)->name('own-looks');
+Route::post('/sensor-requests', SensorRequestController::class)->name('sensor-requests');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
@@ -42,4 +47,5 @@ Route::middleware(['auth', 'auth.session', 'active'])->group(function () {
 
     Route::get('/admin/teachers', AdminTeachers::class)->name('admin.teachers');
     Route::get('/admin/workshops', AdminWorkshops::class)->name('admin.workshops');
+    Route::get('/admin/requests', AdminRequests::class)->name('admin.requests');
 });
