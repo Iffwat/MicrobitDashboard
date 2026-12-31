@@ -45,3 +45,10 @@ test('the chart uses the units of the cards', () => {
     assert.deepEqual([sensors['own-A'].unit, sensors['own-A'].max, sensors['own-C'].unit, sensors['own-C'].max], ['%', 100, ' cm', undefined]);
     assert.deepEqual(inUnits(readings, sensors).map(({ data }) => data), [{ T: 28, A: 50, C: 60 }, { T: 28, C: 61 }]);
 });
+
+test('the compass line does not cross the chart when it turns past north', () => {
+    const readings = [350, 358, 4, 90].map((A, i) => ({ t: i * 5000, data: { A } }));
+    assert.equal(allSensors({ A: 'Compass' })['own-A'].circle, true);
+    assert.deepEqual(linePoints(readings, 'A', 5000, true).map(({ y }) => y), [350, 358, null, 4, 90]);
+    assert.deepEqual(linePoints(readings, 'A', 5000).map(({ y }) => y), [350, 358, 4, 90]);
+});

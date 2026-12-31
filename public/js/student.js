@@ -83,7 +83,8 @@ function showValue(card, id, text, unit = '') {
     const place = typeof id === 'string' ? $(id) : id;
     if (place.textContent === `${text}${afterNumber(unit)}`) return;
     place.textContent = text;
-    if (unit) {
+    if (unit === '°') place.textContent += unit;       // too small to read in small print
+    else if (unit) {
         const small = document.createElement('small');
         small.textContent = afterNumber(unit);
         place.append(small);

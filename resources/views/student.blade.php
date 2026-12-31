@@ -141,6 +141,7 @@
                 <li>From <b>IoT Dashboard</b>, drag <b>start IoT dashboard</b> into <b>on start</b>.</li>
                 <li>To show a sensor, drag <b>show soil moisture value on dashboard</b> into <b>forever</b>. Choose your sensor from the list and add its number.</li>
                 <li>For a DHT11 or DHT22, drag <b>show DHT11 at pin P0 on dashboard</b> into <b>on start</b>. It shows the air temperature and the humidity, and needs no other extension.</li>
+                <li>For the compass, drag <b>show compass on dashboard</b> into <b>on start</b>. The first time, tilt your micro:bit until all its lights are on.</li>
                 <li>Is your sensor not in the list, or do you have two of the same? Use the block with a name, such as <b>Tank 1</b>. You can change the picture on the card.</li>
                 <li>Download the program to your micro:bit. It scrolls its name, such as <b>vopet</b>. Then click <b>Connect micro:bit</b> on this page and choose that name.</li>
             </ol>

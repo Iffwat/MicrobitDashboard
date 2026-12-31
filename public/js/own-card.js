@@ -3,6 +3,7 @@
 
 import { LOOKS, amountOf, guessLook, measureOf, scaleOf, shareOf, wordOf } from './looks.js';
 import { SCENES } from './look-scenes.js';
+import { Swing } from './swing.js';
 
 const FRAME_MS = 32;        // 30 pictures a second are enough here
 
@@ -26,6 +27,7 @@ export class OwnCard {
     #pen = this.#canvas.getContext('2d');
     #largest = 0;
     #share = 0;
+    #swing = new Swing();       // for a compass
     #time = Math.random() * 10;
     #live = false;
     #frame = null;
@@ -108,13 +110,15 @@ export class OwnCard {
         const length = String(this.amount).length + Math.max(0, this.measure.unit.length - 3) / 2;
         this.#number.dataset.size = length > 6 ? 'small' : length > 4 ? 'medium' : 'normal';
         // Until the page knows what empty and full mean, the button asks for it.
+        const waiting = this.look === 'compass' && this.value === null;
         const ready = !LOOKS[this.look].words || (this.#choice.low !== null && this.#choice.high !== null);
         const text = ready ? 'Change look' : 'Set up';
         if (this.#button.textContent !== text) {
             this.#button.textContent = text;
             this.#button.setAttribute('aria-label', `${text}: ${this.label}`);
         }
-        this.#word.textContent = this.value === null ? '' : wordOf(this.look, shareOf(this.value, this.scale), this.value);
+        this.#button.hidden = waiting;
+        this.#word.textContent = waiting ? 'Tilt your micro:bit until all its lights are on.' : this.value === null ? '' : wordOf(this.look, shareOf(this.value, this.scale), this.value);
         this.#wake();
     }
 
@@ -124,6 +128,22 @@ export class OwnCard {
         this.#frame = requestAnimationFrame((now) => this.#draw(now));
     }
 
+    // Both move the picture towards the value, and tell whether it is there.
+    #slide(still, passed) {
+        const goal = this.value === null ? 0 : shareOf(this.value, this.scale);
+        this.#share += (goal - this.#share) * (still ? 1 : 1 - Math.exp(-passed / 220));
+        if (Math.abs(goal - this.#share) < 0.004) this.#share = goal;
+        return this.#share === goal;
+    }
+
+    #turn(still, passed) {
+        const goal = this.value ?? 0;
+        if (still) this.#swing.jump(goal);
+        else this.#swing.step(goal, Math.max(0, passed) / 1000);
+        this.#share = this.#swing.angle / 360;
+        return this.#swing.still;
+    }
+
     #draw(now) {
         const passed = now - this.#last;
         if (passed < FRAME_MS && passed > 0) {
@@ -131,11 +151,9 @@ export class OwnCard {
             return;
         }
         this.#last = now;
-        const goal = this.value === null ? 0 : shareOf(this.value, this.scale);
         const still = this.#still.matches;
         if (!still) this.#time += Math.min(0.1, passed / 1000);
-        this.#share += (goal - this.#share) * (still ? 1 : 1 - Math.exp(-passed / 220));
-        if (Math.abs(goal - this.#share) < 0.004) this.#share = goal;
+        const arrived = LOOKS[this.look].circle ? this.#turn(still, passed) : this.#slide(still, passed);
 
         const [wide, high] = [this.element.offsetWidth, this.element.offsetHeight];
         this.#pen.clearRect(0, 0, wide, high);
@@ -144,7 +162,7 @@ export class OwnCard {
         SCENES[this.look](this.#pen, wide, high, this.#share, this.#time, this.value ?? 0);
         this.#pen.restore();
 
-        const moves = !still && this.element.isConnected && (this.#share !== goal || (this.#live && !LOOKS[this.look].calm));
+        const moves = !still && this.element.isConnected && (!arrived || (this.#live && !LOOKS[this.look].calm));
         this.#frame = moves ? requestAnimationFrame((next) => this.#draw(next)) : null;
     }
 }

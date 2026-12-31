@@ -278,6 +278,95 @@ export const SCENES = {
     },
 
     // Counts on 25 lights like the ones on the micro:bit, and then starts again in gold.
+    // The dial turns under a fixed gold mark, which is the top edge of the micro:bit. The needle
+    // is fixed to the dial, so its red end shows where north is. A share of 1 is a full turn.
+    compass(g, w, h, share) {
+        const r = 59;
+        g.save();
+        g.translate(w - r - 15, (h - FOOT) / 2 + 6);
+
+        const metal = g.createLinearGradient(-r, -r, r, r);
+        for (const [place, colour] of [[0, '#ffe7a8'], [0.35, '#c08a2a'], [0.6, '#f0bd52'], [1, '#7d5514']]) metal.addColorStop(place, colour);
+        circle(g, 0, 0, r, metal);
+        const face = g.createRadialGradient(0, 0, 4, 0, 0, r - 6);
+        face.addColorStop(0, '#16306f');
+        face.addColorStop(1, WELL);
+        circle(g, 0, 0, r - 6, face);
+
+        g.save();
+        g.rotate(-share * Math.PI * 2);
+        for (let i = 0; i < 24; i++) {
+            const long = i % 6 === 0 ? 7 : i % 3 === 0 ? 5 : 3;
+            g.save();
+            g.rotate(i * Math.PI / 12);
+            g.fillStyle = i % 3 ? '#8fa6ee' : PRINT;
+            g.fillRect(-0.75, -(r - 8), 1.5, long);
+            g.restore();
+        }
+        g.font = '700 14px Oxanium, sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        for (const [i, letter] of ['N', 'E', 'S', 'W'].entries()) {
+            g.save();
+            g.rotate(i * Math.PI / 2);
+            g.fillStyle = i ? PRINT : RED;
+            g.fillText(letter, 0, -(r - 23));
+            g.restore();
+        }
+        // A star with a light and a dark side on each point, as on old maps.
+        const point = (length, wide, light, dark) => {
+            for (const [side, colour] of [[-1, light], [1, dark]]) {
+                g.fillStyle = colour;
+                g.beginPath();
+                g.moveTo(0, -length);
+                g.lineTo(side * wide, -wide);
+                g.lineTo(0, 0);
+                g.fill();
+            }
+        };
+        for (let i = 0; i < 8; i++) {
+            g.save();
+            g.rotate((i % 4) * Math.PI / 2 + (i < 4 ? Math.PI / 4 : 0));
+            point(i < 4 ? 17 : 26, i < 4 ? 4 : 5, '#4f6fd0', '#2b4696');
+            g.restore();
+        }
+        g.shadowColor = 'rgba(0, 0, 0, .55)';
+        g.shadowBlur = 5;
+        g.shadowOffsetY = 3;
+        for (const [turn, light, dark] of [[Math.PI, '#ffffff', '#b9c4e6'], [0, '#ff7a66', '#d6331f']]) {
+            g.save();
+            g.rotate(turn);
+            for (const [side, colour] of [[-1, light], [1, dark]]) {
+                g.fillStyle = colour;
+                g.beginPath();
+                g.moveTo(0, -28);
+                g.lineTo(side * 5.5, 0);
+                g.lineTo(0, 0);
+                g.fill();
+            }
+            g.restore();
+        }
+        g.restore();
+
+        circle(g, 0, 0, 4.5, GOLD);
+        circle(g, 0, 0, 1.8, '#7d5514');
+        g.fillStyle = 'rgba(255, 255, 255, .09)';       // the glass
+        g.beginPath();
+        g.ellipse(-10, -20, 36, 22, -0.5, 0, 7);
+        g.fill();
+        g.fillStyle = GOLD;
+        g.strokeStyle = WELL;
+        g.lineWidth = 2;
+        g.beginPath();
+        g.moveTo(0, -(r - 13));
+        g.lineTo(-7, -(r + 3));
+        g.lineTo(7, -(r + 3));
+        g.closePath();
+        g.stroke();
+        g.fill();
+        g.restore();
+    },
+
     counter(g, w, h, share, time, value) {
         const count = Math.max(0, Math.floor(value));
         const lit = count === 0 ? 0 : ((count - 1) % 25) + 1;

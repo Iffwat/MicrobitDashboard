@@ -4,6 +4,7 @@
 // words:  low, middle and high (two words when it is only yes or no)
 // auto:   the top of the scale before calibration; the next one is used when a value passes it
 // unit:   what the numbers of this sensor are counted in
+// circle: a direction, so 359 is next to 0
 // calm:   nothing moves, so it is drawn only when the value changes
 
 // Most of these are read from a pin, 0 to 1023. A dry sensor often gives less than 100, so the
@@ -22,6 +23,7 @@ export const LOOKS = {
     rain: { label: 'Rain', words: ['No rain', 'Light rain', 'Heavy rain'], auto: ANALOG },
     light: { label: 'Light', words: ['Dark', 'Medium', 'Bright'], auto: ANALOG },
     heart: { label: 'Heartbeat', words: null, unit: 'bpm' },
+    compass: { label: 'Compass', words: null, unit: '°', circle: true, calm: true },
     counter: { label: 'Counter', words: null, calm: true },
     plain: { label: 'Number only', words: null, calm: true },
 };
@@ -33,6 +35,7 @@ export const LOOKS = {
 const NAMES = [
     // Not a sensor picture, even next to a sensor word: "water pump", "tank game", "air pressure".
     ['plain', [], ['pump', 'pam', 'game', 'pressure', 'tekanan', 'sound', 'bunyi', 'traffic', 'emotion', 'tempat', 'tempoh', 'tempo', 'template', 'attempt']],
+    ['compass', ['compass', 'kompas'], ['heading', 'bearing', 'arah']],
     ['temperature', ['temperature', 'temp', 'suhu', 'thermo', 'panas', 'celsius'], ['tmp', 'heat', 'haba']],
     ['soil', ['soil', 'tanah', 'moisture', 'moist', 'plant', 'pokok', 'bunga'], ['tnh', 'pasu']],
     ['humidity', ['humidity', 'humid', 'lembap', 'lembab', 'kelembapan'], ['hum', 'hmdty', 'rh']],
@@ -86,7 +89,14 @@ export function shareOf(value, { low, high }) {
     return high === low ? 0 : Math.max(0, Math.min(1, (value - low) / (high - low)));
 }
 
+const DIRECTIONS = ['North', 'North-east', 'East', 'South-east', 'South', 'South-west', 'West', 'North-west'];
+
+export function directionOf(degrees) {
+    return DIRECTIONS[((Math.round(degrees / 45) % 8) + 8) % 8];
+}
+
 export function wordOf(look, share, value) {
+    if (look === 'compass') return directionOf(value);
     if (look === 'heart') return value > 0 ? 'Beats a minute' : 'No heartbeat found';
     const words = LOOKS[look].words;
     if (!words) return '';

@@ -1,8 +1,9 @@
 // Rules for the history chart. No page code here, so they can be tested on their own.
 // A reading from the server is { t, data }: t is the time it was taken, in milliseconds.
 
-import { afterNumber, amountOf, guessLook, measureOf } from './looks.js';
+import { LOOKS, afterNumber, amountOf, guessLook, measureOf } from './looks.js';
 import { SLOT_MS } from './recorder.js';
+import { shortWay } from './swing.js';
 
 // Each choice shows one kind of value, so a chart never needs two scales.
 export const SENSORS = {
@@ -16,9 +17,11 @@ export const SENSORS = {
 // The built-in sensors, and the student's own values: { A: 'Soil' }. The looks tell which unit they have.
 export function allSensors(names, looks = {}, readings = []) {
     const own = Object.entries(names).map(([letter, label]) => {
-        const measure = measureOf(looks[letter]?.look ?? guessLook(label), looks[letter], summary(readings, letter)?.highest);
+        const look = looks[letter]?.look ?? guessLook(label);
+        const measure = measureOf(look, looks[letter], summary(readings, letter)?.highest);
         return [`own-${letter}`, {
             label, unit: afterNumber(measure.unit), own: true, lines: [{ letter, label }],
+            ...(LOOKS[look].circle ? { min: 0, max: 360, circle: true } : {}),
             ...(measure.percent ? { min: 0, max: 100, turn: (value) => amountOf(value, measure, looks[letter]) } : {}),
         }];
     });
@@ -43,13 +46,15 @@ export function roomFor({ lowest, highest }) {
 }
 
 // Points for one line. A null point between two readings makes the chart break the line,
-// so time without readings is never drawn as if it had been measured.
-export function linePoints(readings, letter, stepMs = SLOT_MS) {
+// so time without readings is never drawn as if it had been measured. A compass that turns past
+// north goes from 359 to 0, and that is no line across the chart either.
+export function linePoints(readings, letter, stepMs = SLOT_MS, circle = false) {
     const points = [];
     let before = null;
     for (const { t, data } of readings) {
         if (!(letter in data)) continue;
-        if (before !== null && isBreak(before, t, stepMs)) points.push({ x: (before + t) / 2, y: null });
+        const past = circle && before !== null && Math.abs(data[letter] - points.at(-1).y) !== Math.abs(shortWay(points.at(-1).y, data[letter]));
+        if (before !== null && (past || isBreak(before, t, stepMs))) points.push({ x: (before + t) / 2, y: null });
         points.push({ x: t, y: data[letter] });
         before = t;
     }

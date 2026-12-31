@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LOOKS, afterNumber, amountOf, cleanUnit, guessLook, measureOf, scaleOf, shareOf, wordOf } from '../../public/js/looks.js';
+import { LOOKS, afterNumber, amountOf, cleanUnit, guessLook, measureOf, scaleOf, shareOf, wordOf, directionOf } from '../../public/js/looks.js';
 import { SCENES } from '../../public/js/look-scenes.js';
 
 const GUESSES = {
@@ -16,6 +16,7 @@ const GUESSES = {
     rain: ['Rain', 'Hujan'],
     light: ['Light', 'LDR', 'Cahaya'],
     heart: ['Heart rate', 'BPM', 'Nadi'],
+    compass: ['Compass', 'Kompas', 'compas', 'Heading', 'Arah'],
     counter: ['Steps', 'Langkah', 'Lap count'],
     plain: ['My robot eye', 'abc', 'Right wheel', 'Speed', 'Fan', 'Chair', '42', 'Ali', 'Nadia', 'Train', 'battery level', 'sound level', 'level 2', 'Water pump', 'Tank game', 'Tempat 1', 'Air pressure'],
 };
@@ -81,4 +82,9 @@ test('a sensor on a pin becomes a percentage when both ends are set', () => {
     assert.equal(measureOf('water', { low: 100, high: 100 }).percent, false);
     assert.deepEqual(measureOf('water', { ...ends, unit: 'cm' }), { unit: 'cm', percent: false });
     assert.equal(amountOf(300, measureOf('temperature', ends), ends), 300);
+});
+
+test('a direction has a name', () => {
+    assert.deepEqual([0, 22, 23, 90, 225, 337, 338, 359, 360].map(directionOf), ['North', 'North', 'North-east', 'East', 'South-west', 'North-west', 'North', 'North', 'North']);
+    assert.equal(measureOf('compass').unit, '°');
 });

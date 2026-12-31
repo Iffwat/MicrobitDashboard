@@ -35,13 +35,13 @@ class Student extends Model
     public const OWN_LETTERS = 'ACDEFGHIJKMNOQUVWXYZ';
 
     /** The pictures a card of an own value can have. The same list is in public/js/looks.js. */
-    public const LOOKS = ['soil', 'water', 'temperature', 'humidity', 'distance', 'infrared', 'motion', 'smoke', 'rain', 'light', 'heart', 'counter', 'plain'];
+    public const LOOKS = ['soil', 'water', 'temperature', 'humidity', 'distance', 'infrared', 'motion', 'smoke', 'rain', 'light', 'heart', 'compass', 'counter', 'plain'];
 
     /** The unit of a look, as in public/js/looks.js. */
-    private const LOOK_UNITS = ['temperature' => '°C', 'humidity' => '%', 'distance' => 'cm', 'heart' => 'bpm'];
+    private const LOOK_UNITS = ['temperature' => '°C', 'humidity' => '%', 'distance' => 'cm', 'heart' => 'bpm', 'compass' => '°'];
 
     /** The unit of the names that the MakeCode extension gives to the sensors in its list. */
-    private const NAME_UNITS = ['Air temperature' => '°C', 'Air humidity' => '%', 'Distance' => 'cm', 'Heart rate' => 'bpm'];
+    private const NAME_UNITS = ['Air temperature' => '°C', 'Air humidity' => '%', 'Distance' => 'cm', 'Heart rate' => 'bpm', 'Compass' => '°'];
 
     /** @return array<string, string> */
     protected function casts(): array
