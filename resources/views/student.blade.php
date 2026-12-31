@@ -58,6 +58,7 @@
                     <div class="card" id="card-T">
                         <h3>Temperature</h3>
                         <div class="value" id="temperature">--</div>
+                        <p class="change" id="temperature-change"></p>
                         <div class="bar" aria-hidden="true"><div id="temperature-bar"></div></div>
                         <div class="scale"><span>-5</span><span>50</span></div>
                     </div>

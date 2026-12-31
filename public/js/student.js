@@ -1,5 +1,6 @@
 // The student page: connects the buttons and cards to the micro:bit.
 
+import { HeatCard, LightCard } from './card-effects.js';
 import { HistoryChart } from './history-chart.js';
 import { MicrobitLink } from './microbit-link.js';
 import { OwnSensors } from './own-sensors.js';
@@ -30,6 +31,8 @@ const own = new OwnSensors(JSON.parse(page.ownNames));
 const pressedUntil = { A: 0, B: 0 };
 const chart = new HistoryChart(page.zone, '/readings');
 const tracks = new Tracks($('bench'), $('stage'));
+const heat = new HeatCard($('card-T'), $('temperature-change'));
+const light = new LightCard($('card-L'));
 let board3d = null;            // stays null when this browser cannot draw 3D
 let savedOnChart = null;
 let lastReadingAt = null;
@@ -90,10 +93,12 @@ function showReading({ data: sent, takenAt }) {
     if ('T' in data) {
         showValue($('card-T'), 'temperature', `${data.T} °C`);
         showBar('temperature-bar', data.T, -5, 50);
+        heat.show(data.T);
     }
     if ('L' in data) {
         showValue($('card-L'), 'light', data.L);
         showBar('light-bar', data.L, 0, 255);
+        light.show(data.L);
     }
     if ('S' in data) {
         showValue($('card-S'), 'sound', data.S);
@@ -155,6 +160,10 @@ function showLive(live) {
     if ($('bench').dataset.live === word) return;
     $('bench').dataset.live = word;
     if (board3d) board3d.live = live;
+    if (!live) {
+        heat.rest();
+        light.rest();
+    }
 }
 
 // The 3D board loads after the page works, and the flat one stays if it cannot.
@@ -217,6 +226,7 @@ const sender = new Sender({
 
 link.addEventListener('state', (event) => showState(event.detail));
 link.addEventListener('restart', () => {
+    heat.restart();
     own.forgetBoard();
     for (const card of document.querySelectorAll('[data-own]')) card.remove();
     tracks.draw();
